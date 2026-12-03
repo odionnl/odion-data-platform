@@ -1,6 +1,6 @@
--- Groepszorg-groepen: één rij per groep, met locatie, team, capaciteit, weekdagen
--- en het aantal actieve deelnemers vandaag (lopende, niet-gearchiveerde afspraken).
--- Weekdagen worden afgeleid uit die afspraken: de weekdag-vlaggen op groupcare_groups
+-- Groepszorg-groepen: één rij per groep, met locatie, team, capaciteit en het aantal
+-- actieve deelnemers vandaag (lopende, niet-gearchiveerde afspraken), totaal en per weekdag.
+-- Deelnemers per weekdag komen uit die afspraken: de weekdag-vlaggen op groupcare_groups
 -- worden bij Odion niet gevuld (use_agenda_appointments = 0 voor alle groepen).
 -- Geen filter op gearchiveerde groepen — Power BI filtert op is_gearchiveerd.
 
@@ -105,14 +105,7 @@ definitief as (
         g.max_capaciteit,
         coalesce(ad.aantal_actieve_deelnemers, 0)   as aantal_actieve_deelnemers,
 
-        -- Weekdagen (afgeleid uit lopende afspraken)
-        case when ad.aantal_deelnemers_maandag   > 0 then 1 else 0 end  as is_maandag,
-        case when ad.aantal_deelnemers_dinsdag   > 0 then 1 else 0 end  as is_dinsdag,
-        case when ad.aantal_deelnemers_woensdag  > 0 then 1 else 0 end  as is_woensdag,
-        case when ad.aantal_deelnemers_donderdag > 0 then 1 else 0 end  as is_donderdag,
-        case when ad.aantal_deelnemers_vrijdag   > 0 then 1 else 0 end  as is_vrijdag,
-        case when ad.aantal_deelnemers_zaterdag  > 0 then 1 else 0 end  as is_zaterdag,
-        case when ad.aantal_deelnemers_zondag    > 0 then 1 else 0 end  as is_zondag,
+        -- Deelnemers per weekdag (afgeleid uit lopende afspraken)
         coalesce(ad.aantal_deelnemers_maandag, 0)   as aantal_deelnemers_maandag,
         coalesce(ad.aantal_deelnemers_dinsdag, 0)   as aantal_deelnemers_dinsdag,
         coalesce(ad.aantal_deelnemers_woensdag, 0)  as aantal_deelnemers_woensdag,

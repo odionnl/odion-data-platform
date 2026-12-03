@@ -975,13 +975,11 @@ models:
         description: "Maximale capaciteit"
       - name: aantal_actieve_deelnemers
         description: "Aantal unieke cliënten met een vandaag lopende, niet-gearchiveerde afspraak in deze groep"
-      - name: is_maandag
-        description: >
-          1 als de groep vandaag minstens één lopende afspraak op maandag heeft (idem is_dinsdag t/m
-          is_zondag). Afgeleid uit groupcare_timelines; de weekdag-vlaggen op groupcare_groups
-          worden bij Odion niet gevuld.
       - name: aantal_deelnemers_maandag
-        description: "Aantal unieke cliënten met een lopende afspraak op maandag (idem dinsdag t/m zondag)"
+        description: >
+          Aantal unieke cliënten met een vandaag lopende afspraak op maandag (idem dinsdag t/m zondag).
+          Afgeleid uit groupcare_timelines; de weekdag-vlaggen op groupcare_groups worden bij Odion
+          niet gevuld. 0 = groep heeft op die dag geen deelnemers.
       - name: groep_locatie_id
         description: "Locatie van de groep (ObjectId in Ons Administratie)"
       - name: groep_locatienaam
