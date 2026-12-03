@@ -1,3 +1,5 @@
+{{ config(materialized='view') }}
+
 -- Snapshot: alleen locaties die vandaag actief zijn.
 -- Dunne view op mart_locaties.
 

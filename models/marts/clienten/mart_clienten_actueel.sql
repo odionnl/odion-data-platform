@@ -1,3 +1,5 @@
+{{ config(materialized='view') }}
+
 -- Snapshot: alleen cliënten die vandaag in zorg zijn,
 -- verrijkt met huidige hoofdlocatie, primaire financieringsvorm en
 -- vlag voor geldige zorglegitimatie.

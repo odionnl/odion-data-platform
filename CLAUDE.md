@@ -120,6 +120,7 @@ Tests en beschrijvingen staan in YAML-bestanden naast de modellen:
 - `models/staging/ons_audits/_ons_audits__sources.yml` + `_ons_audits__models.yml`
 - `models/intermediate/_int__models.yml`
 - `models/intermediate/verantwoording/_verantwoording__models.yml`
-- `models/marts/_marts__models.yml`
+- `models/marts/_marts__models.yml` (losse marts: datums, medewerkers (+ `_actueel`), medicatie-toedieningen, zorgregels)
+- `models/marts/<onderwerp>/_<onderwerp>__models.yml` per onderwerpmap: `clienten` (incl. leeftijdsgroepen), `dossier` (documenten, episodes, rapportages), `facturen`, `locaties` (incl. kamerbezetting, wachtlijsten), `vragenlijsten` (+ `vragenlijsten/filters/` = views per vragenlijst), `zorglegitimaties`, `zorgplannen`, `zorgplancyclus`, `graadmeters`, `feitelijk_geleverde_zorg`. `mart_*_actueel`-views staan naast hun basismodel met `{{ config(materialized='view') }}`
 - `models/marts/groepszorg/_groepszorg__models.yml` (Ons Groepszorg: groepen, afspraken, registraties + registratie-activiteiten + registratie-financiering, bezetting; vervoer via registratie-activiteiten)
 - `models/intermediate/agenda/_agenda__models.yml` + `models/marts/agenda/_agenda__models.yml` (Ons Agenda: `mart_agenda_afspraken` = reeksen, all-time; `mart_agenda_afspraak_momenten` en `mart_agenda_deelnames` = uitgevouwen over venster −2 jaar t/m +3 maanden)

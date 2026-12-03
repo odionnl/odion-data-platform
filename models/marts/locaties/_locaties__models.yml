@@ -1,0 +1,191 @@
+version: 2
+
+models:
+  - name: mart_locaties
+    description: >
+      Alle locaties (historisch + actueel) met hiërarchie (niveau1-6, cluster),
+      adresgegevens, meest recente kostenplaats en huidig aantal actieve cliënten.
+      Eén rij per locatie. Gebruik mart_locaties_actueel voor alleen actieve locaties.
+    columns:
+      - name: locatie_id
+        description: "Unieke identifier van de locatie"
+        tests: [unique, not_null]
+      - name: locatienaam
+        description: "Naam van de locatie"
+      - name: ouder_locatie_id
+        description: "Verwijzing naar de bovenliggende locatie (NULL voor toplocaties)"
+      - name: locatie_niveau
+        description: "Diepte in de hiërarchie (1 = root)"
+      - name: locatie_pad
+        description: "Pad van rootlocatie naar huidige locatie"
+      - name: niveau1
+        description: "Naam van het eerste hiërarchieniveau (organisatie)"
+      - name: niveau2
+        description: "Naam van het tweede hiërarchieniveau"
+      - name: niveau3
+        description: "Naam van het derde hiërarchieniveau"
+      - name: cluster
+        description: "Zorgcluster (CC-specifiek via get_locatiecluster-macro)"
+      - name: locatietype
+        description: "Type locatie (Locatie of Kamer)"
+      - name: is_actief
+        description: "1 als de locatie vandaag actief is, anders 0"
+      - name: is_leaf_locatie
+        description: "1 als de locatie geen kindlocaties heeft"
+      - name: huisnummer_toevoeging
+        description: "Toevoeging bij het huisnummer"
+      - name: adres_volledig
+        description: "Samengesteld adresveld (straat huisnr, postcode plaats) — geschikt als locatieveld in Power BI Azure Maps"
+      - name: kostenplaats_id
+        description: "Kostenplaatscode (meest recent, bij voorkeur actief)"
+      - name: aantal_actieve_clienten
+        description: "Aantal clienten met een actieve locatiekoppeling vandaag"
+
+  - name: mart_locaties_actueel
+    description: >
+      Snapshot: alleen locaties die vandaag actief zijn.
+      View op mart_locaties met filter is_actief = 1.
+
+  - name: mart_kamerbezetting
+    description: >
+      Alle kamers (locatietype = 'Kamer') met ouderlocatie en locatiekoppelingen
+      (cliënten toegewezen aan de kamer) over alle tijd. Grain: één rij per
+      (kamer × locatiekoppeling). Kamers zonder koppelingen krijgen één rij
+      met NULL voor client-/koppelingsvelden. Koppelingen van testcliënten
+      (int_testclienten) zijn uitgesloten; kamers onder '99. Trainingslocatie'
+      zijn weggelaten.
+    columns:
+      - name: kamer_id
+        description: "Locatie-ID van de kamer"
+        tests: [not_null]
+      - name: kamernaam
+        description: "Naam van de kamer"
+      - name: capaciteit
+        description: "Capaciteit van de kamer"
+      - name: startdatum_kamer
+        description: "Datum waarop de kamer actief werd"
+      - name: einddatum_kamer
+        description: "Datum waarop de kamer inactief werd (NULL = nog actief)"
+      - name: is_actieve_kamer
+        description: "1 als de kamer vandaag actief is, anders 0"
+      - name: ouder_locatie_id
+        description: "Locatie-ID van de ouderlocatie (locatie waarin de kamer hangt)"
+      - name: ouder_locatienaam
+        description: "Naam van de ouderlocatie"
+      - name: locatiekoppeling_id
+        description: "Unieke identifier van de locatiekoppeling (NULL voor kamers zonder koppelingen)"
+      - name: startdatum
+        description: "Startdatum van de cliënt-kamer koppeling"
+      - name: einddatum
+        description: "Einddatum van de cliënt-kamer koppeling (NULL = nog actief)"
+      - name: is_actieve_koppeling
+        description: "1 als de koppeling vandaag actief is, anders 0"
+      - name: client_id
+        description: "Verwijzing naar de toegewezen client (NULL voor lege kamers)"
+      - name: clientnummer
+        description: "Clientnummer van de toegewezen client"
+      - name: clientnaam
+        description: "Volledige naam van de toegewezen client"
+
+  - name: mart_kamerbezetting_actueel
+    description: >
+      Snapshot: alleen kamers met een vandaag actieve cliënt-koppeling.
+      View op mart_kamerbezetting met filter is_actieve_koppeling = 1
+      (lege kamers worden dus niet meegenomen).
+
+  - name: mart_locatiekoppelingen
+    description: >
+      Bridge-mart voor de many-to-many relatie tussen cliënten en locaties.
+      Eén rij per cliënt-locatiekoppeling (historisch + actueel), inclusief
+      type_toekenning, hoofdlocatie-vlag en is_actief. Testcliënten
+      (int_testclienten) zijn uitgesloten. Gebruik
+      mart_locatiekoppelingen_actueel voor alleen vandaag actieve koppelingen.
+    columns:
+      - name: locatiekoppeling_id
+        description: "Unieke identifier van de locatiekoppeling"
+        tests: [unique, not_null]
+      - name: client_id
+        description: "Verwijzing naar de client"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_clienten')
+                field: client_id
+      - name: clientnummer
+        description: "Extern cliëntnummer uit ONS"
+      - name: clientnaam
+        description: "Volledige naam van de client"
+      - name: locatie_id
+        description: "Verwijzing naar de locatie"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_locaties')
+                field: locatie_id
+      - name: locatienaam
+        description: "Naam van de locatie"
+      - name: type_toekenning
+        description: "Type toekenning (bv. MAIN, Ambulant, Dagbesteding, Logeren)"
+      - name: is_hoofdlocatie
+        description: "1 als type_toekenning = 'MAIN', anders 0"
+      - name: startdatum
+        description: "Startdatum van de koppeling"
+      - name: einddatum
+        description: "Einddatum van de koppeling (NULL = nog lopend)"
+      - name: is_actief
+        description: "1 als de koppeling vandaag actief is, anders 0"
+
+  - name: mart_locatiekoppelingen_actueel
+    description: >
+      Snapshot: alleen vandaag actieve cliënt-locatie koppelingen.
+      Bridge-mart voor de many-to-many relatie cliënt ↔ locatie in Power BI.
+      View op mart_locatiekoppelingen met filter is_actief = 1.
+
+  - name: mart_wachtlijsten
+    description: >
+      Alle wachtlijstkoppelingen (historisch + actueel) per cliënt, inclusief
+      hoofdlocatie en huidige producten per locatiecluster. Eén rij per cliënt
+      per wachtlijstlocatie. Gebruik mart_wachtlijsten_actueel voor alleen actieve wachtlijsten.
+    columns:
+      - name: client_id
+        description: "Unieke identifier van de cliënt"
+        tests: [not_null]
+      - name: clientnummer
+        description: "Extern cliëntnummer uit ONS"
+      - name: is_actief
+        description: "1 als de wachtlijstkoppeling vandaag actief is, anders 0"
+      - name: hoofdlocatie_locatie_id
+        description: "Locatie-ID van de meest recente actieve hoofdlocatie (MAIN)"
+      - name: hoofdlocatie_locatienaam
+        description: "Naam van de meest recente actieve hoofdlocatie"
+      - name: wachtlijst_locatie_id
+        description: "Locatie-ID van de wachtlijstkoppeling"
+      - name: wachtlijst_locatienaam
+        description: "Naam van de wachtlijstlocatie"
+      - name: wachtlijst_niveau3
+        description: "Niveau 3 in de locatiehiërarchie van de wachtlijstlocatie"
+      - name: startdatum_wachtlijst
+        description: "Startdatum van de wachtlijstkoppeling"
+      - name: einddatum_wachtlijst
+        description: "Einddatum van de wachtlijstkoppeling (null = nog actief)"
+      - name: ambulant
+        description: "1 als cliënt een actieve Ambulant-koppeling heeft"
+      - name: dagbesteding
+        description: "1 als cliënt een actieve Dagbesteding-koppeling heeft"
+      - name: logeren
+        description: "1 als cliënt een actieve Logeren-koppeling heeft"
+      - name: wonen
+        description: "1 als cliënt een actieve Wonen-koppeling heeft"
+      - name: behandeling
+        description: "1 als cliënt een actieve Behandeling-koppeling heeft"
+      - name: kind_en_gezin
+        description: "1 als cliënt een actieve Kind en gezin-koppeling heeft"
+      - name: multidisciplinair_team
+        description: "1 als cliënt een actieve Multidisciplinair Team-koppeling heeft"
+
+  - name: mart_wachtlijsten_actueel
+    description: >
+      Snapshot: alleen actieve (lopende) wachtlijstkoppelingen.
+      View op mart_wachtlijsten met filter is_actief = 1.

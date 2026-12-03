@@ -1,0 +1,154 @@
+version: 2
+
+models:
+  - name: mart_documenten
+    description: >
+      Breed documentenoverzicht met clientnaam, medewerkersnaam, labels en toegangsrechten.
+      Bevat alle documenten (ook gearchiveerde en verwijderde). Eén rij per document.
+    columns:
+      - name: document_id
+        description: "Unieke identifier van het document"
+        tests: [unique, not_null]
+      - name: client_id
+        description: "Verwijzing naar de client"
+        tests: [not_null]
+      - name: clientnummer
+        description: "Clientnummer van de client"
+      - name: client_naam
+        description: "Volledige naam van de client (roepnaam + voorvoegsel + achternaam)"
+      - name: medewerker_id
+        description: "Verwijzing naar de medewerker die het document heeft geüpload"
+      - name: medewerker_naam
+        description: "Volledige naam van de medewerker (voornaam + achternaam)"
+      - name: medewerker_deskundigheden
+        description: "Samengevoegde actieve deskundigheden van de medewerker, gescheiden door ' | '"
+      - name: medewerker_deskundigheidsgroepen
+        description: "Samengevoegde deskundigheidsgroepen van de medewerker, gescheiden door ' | '"
+      - name: beschrijving
+        description: "Omschrijving van het document"
+      - name: bestandsnaam
+        description: "Bestandsnaam van het document"
+      - name: documentstatus
+        description: "Leesbare documentstatus (bijv. Opgeslagen, Gearchiveerd)"
+      - name: labels
+        description: "Samengevoegde labels/tags, gescheiden door ' | '"
+      - name: is_vertrouwelijk
+        description: "1 als het document alleen zichtbaar is voor een beperkte groep"
+      - name: afgeschermd_voor
+        description: "Classificatie: 'deskundigheid', 'deskundigheidsgroep', 'beiden' of 'geen'"
+      - name: afgeschermd_voor_deskundigheden
+        description: "Samengevoegde deskundigheden waarvoor het document afgeschermd is (of NULL)"
+      - name: afgeschermd_voor_deskundigheidsgroepen
+        description: "Samengevoegde deskundigheidsgroepen waarvoor het document afgeschermd is (of NULL)"
+      - name: aangemaakt_op
+        description: "Tijdstip waarop het document is aangemaakt"
+      - name: gewijzigd_op
+        description: "Tijdstip waarop het document het laatst is bijgewerkt"
+      - name: url_ons_documenten
+        description: "Deep-link naar de documenten van deze client in ONS dossier"
+
+  - name: mart_episodes
+    description: >
+      Breed episodeoverzicht met clientnaam, aanmaak/wijzigingsinformatie, afscherming per deskundigheid/-groep.
+      Bevat alle episodes (ook gesloten). Eén rij per episode.
+    columns:
+      - name: episode_id
+        description: "Unieke identifier van de episode"
+        tests: [unique, not_null]
+      - name: client_id
+        description: "Verwijzing naar de client"
+        tests: [not_null]
+      - name: clientnummer
+        description: "Clientnummer van de client"
+      - name: client_naam
+        description: "Volledige naam van de client (roepnaam + voorvoegsel + achternaam)"
+      - name: titel
+        description: "Titel van de episode"
+      - name: startdatum
+        description: "Startdatum van de episode"
+      - name: einddatum
+        description: "Einddatum van de episode (null = nog actief)"
+      - name: evaluatiedatum
+        description: "Geplande evaluatiedatum"
+      - name: doel
+        description: "Beschrijving van het doel van de episode"
+      - name: is_gemarkeerd
+        description: "1 als de episode als relevant gemarkeerd is"
+      - name: is_belangrijk
+        description: "1 als de episode als belangrijk aangemerkt is"
+      - name: afgeschermd_voor
+        description: "Classificatie: 'deskundigheid', 'deskundigheidsgroep', 'beiden' of 'geen'"
+      - name: afgeschermd_voor_deskundigheden
+        description: "Samengevoegde deskundigheden waarvoor de episode afgeschermd is (of NULL)"
+      - name: afgeschermd_voor_deskundigheidsgroepen
+        description: "Samengevoegde deskundigheidsgroepen waarvoor de episode afgeschermd is (of NULL)"
+      - name: medewerker_id
+        description: "Verwijzing naar de medewerker die de episode heeft aangemaakt (aangemaakt_door_id)"
+      - name: medewerker_naam
+        description: "Volledige naam van de medewerker die de episode heeft aangemaakt"
+      - name: medewerker_deskundigheden
+        description: "Samengevoegde actieve deskundigheden van de medewerker, gescheiden door ' | '"
+      - name: medewerker_deskundigheidsgroepen
+        description: "Samengevoegde deskundigheidsgroepen van de medewerker, gescheiden door ' | '"
+      - name: gewijzigd_door_id
+        description: "Verwijzing naar de medewerker die de episode het laatst heeft gewijzigd"
+      - name: gewijzigd_door_naam
+        description: "Volledige naam van de medewerker die de episode het laatst heeft gewijzigd"
+      - name: aangemaakt_op
+        description: "Tijdstip waarop de episode is aangemaakt"
+      - name: gewijzigd_op
+        description: "Tijdstip waarop de episode het laatst is gewijzigd"
+      - name: url_ons_episodes
+        description: "Deep-link naar de episodes van deze client in ONS dossier"
+
+  - name: mart_rapportages
+    description: >
+      Breed rapportageoverzicht met clientnaam, medewerkersnaam, rapportage-type en toegangsrechten.
+      Bevat alle rapportages. Eén rij per rapportage.
+    columns:
+      - name: rapportage_id
+        description: "Unieke identifier van de rapportage"
+        tests: [unique, not_null]
+      - name: client_id
+        description: "Verwijzing naar de client"
+        tests: [not_null]
+      - name: clientnummer
+        description: "Clientnummer van de client"
+      - name: client_naam
+        description: "Volledige naam van de client (roepnaam + voorvoegsel + achternaam)"
+      - name: medewerker_id
+        description: "Verwijzing naar de medewerker die de rapportage heeft opgesteld"
+      - name: medewerker_naam
+        description: "Volledige naam van de medewerker (voornaam + achternaam)"
+      - name: medewerker_deskundigheden
+        description: "Samengevoegde actieve deskundigheden van de medewerker, gescheiden door ' | '"
+      - name: medewerker_deskundigheidsgroepen
+        description: "Samengevoegde deskundigheidsgroepen van de medewerker, gescheiden door ' | '"
+      - name: rapportage_type_id
+        description: "Verwijzing naar het type rapportage"
+      - name: rapportage_type
+        description: "Naam van het rapportage-type"
+      - name: rapportagedatum
+        description: "Datum van de rapportage"
+      - name: status
+        description: "Status van de rapportage (open/closed)"
+      - name: zorgplanregel_id
+        description: "Verwijzing naar de gekoppelde zorgplanregel (null als de rapportage niet aan een zorgplanregel hangt)"
+      - name: zorgplan_id
+        description: "Verwijzing naar het zorgplan waar de zorgplanregel onder valt (afgeleid via careplan_entries; null als de rapportage niet aan een zorgplanregel hangt)"
+      - name: is_gemarkeerd
+        description: "1 als de medewerker de rapportage als belangrijk heeft gemarkeerd"
+      - name: is_verborgen
+        description: "1 als de rapportage verborgen is"
+      - name: afgeschermd_voor
+        description: "Classificatie: 'deskundigheid', 'deskundigheidsgroep', 'beiden' of 'geen'"
+      - name: afgeschermd_voor_deskundigheden
+        description: "Samengevoegde deskundigheden waarvoor de rapportage afgeschermd is (of NULL)"
+      - name: afgeschermd_voor_deskundigheidsgroepen
+        description: "Samengevoegde deskundigheidsgroepen waarvoor de rapportage afgeschermd is (of NULL)"
+      - name: aangemaakt_op
+        description: "Tijdstip waarop de rapportage is aangemaakt"
+      - name: gewijzigd_op
+        description: "Tijdstip waarop de rapportage het laatst is gewijzigd"
+      - name: url_ons_rapportages
+        description: "Deep-link naar de rapportages van deze client in ONS dossier"
