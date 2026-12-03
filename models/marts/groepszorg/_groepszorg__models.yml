@@ -5,7 +5,7 @@ version: 2
 #   mart_groepszorg_afspraken     (1 rij per afspraak = vaste planning cliënt × groep × weekdag)
 #   mart_groepszorg_registraties  (feit, 1 rij per registratie, all-time)
 #     ├─ mart_groepszorg_registratie_activiteiten  (1 rij per registratie × activiteit, met uursoortcategorie)
-#     └─ mart_groepszorg_registratie_financiering  (1-op-1: financiering/Jeugdwet op registratiedatum)
+#     └─ mart_groepszorg_registratie_financiering  (1 rij per registratie × geldig financieringstype)
 #   mart_groepszorg_bezetting     (feit, 1 rij per groep per dag: gepland vs. gerealiseerd)
 
 models:
@@ -112,35 +112,35 @@ models:
 
   - name: mart_groepszorg_registratie_financiering
     description: >
-      Financiering van de cliënt op de datum van elke groepszorg-registratie. Eén rij per registratie,
-      1-op-1 met mart_groepszorg_registraties (relatie op groepszorg_registratie_id).
+      Financiering van de cliënt op de datum van elke groepszorg-registratie. Eén rij per
+      registratie × financieringstype dat op de registratiedatum geldig was; koppel-mart naast
+      mart_groepszorg_registraties (relatie op groepszorg_registratie_id, 1:N).
       Geldig = zorglegitimatie (geknipte datums) met startdatum <= registratie_datum en einddatum leeg
-      of >= registratie_datum (einddatum telt mee). Bij meerdere geldige legitimaties: Jeugdwet-vlag
-      als er minstens één Jeugdwet is; financieringstype volgens de rangorde van
-      int_clienten_financiering_actueel (ZZP > WMO > Jeugdwet > PGB > Onderaanneming > overig).
+      of >= registratie_datum (einddatum telt mee). Registraties zonder geldige zorglegitimatie
+      krijgen één rij met lege financieringstype-kolommen.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - groepszorg_registratie_id
+              - financieringstype_id
     columns:
       - name: groepszorg_registratie_id
         description: "Verwijzing naar mart_groepszorg_registraties"
         tests:
-          - unique
           - not_null
           - relationships:
               arguments:
                 to: ref('mart_groepszorg_registraties')
                 field: groepszorg_registratie_id
+      - name: financieringstype_id
+        description: "Financieringstype (stg_onsdb__finance_types); leeg = geen geldige zorglegitimatie"
       - name: financieringstype_op_registratiedatum
         description: >
-          Financieringstype van de geldige zorglegitimatie op de registratiedatum (hoogste prioriteit
-          bij meerdere). Leeg = geen geldige zorglegitimatie op die dag.
-      - name: is_jeugdwet_op_registratiedatum
-        description: "1 als de cliënt op de registratiedatum minstens één geldige Jeugdwet-legitimatie had, anders 0"
-        tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: [0, 1]
+          Naam van het financieringstype dat op de registratiedatum geldig was (bv. Jeugdwet,
+          Wet maatschappelijke ondersteuning). Leeg = geen geldige zorglegitimatie op die dag.
       - name: aantal_geldige_legitimaties
-        description: "Aantal zorglegitimaties dat op de registratiedatum geldig was (0 = geen)"
+        description: "Aantal geldige zorglegitimaties van dit financieringstype op de registratiedatum (0 = geen)"
 
   - name: mart_groepszorg_groepen
     description: >
