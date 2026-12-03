@@ -1,5 +1,6 @@
--- Groepszorg-registraties met vervoer-activiteit 'Vervoer ghz cat 0', verrijkt met
--- woonadres van de cliënt en adres van de groepslocatie. Eén rij per registratie.
+-- Groepszorg-registraties met vervoer-activiteit 'Vervoer ghz cat 0', verrijkt met het
+-- adres van de groepslocatie. Eén rij per registratie. Bewust geen clientnaam of
+-- woonadres (dataminimalisatie); de cliënt is herkenbaar via client_id/clientnummer.
 --
 -- Bouwt op mart_groepszorg_registraties: testcliënten en verwijderde registraties
 -- (status 4) zijn daar al uitgesloten. Geen datum- of statusfilter — Power BI filtert verder.
@@ -33,18 +34,6 @@ vervoer_registraties as (
 
 ),
 
-woonadressen as (
-
-    -- Actief GBA-adres per cliënt. Bij meerdere actieve GBA-adressen (zou niet
-    -- mogen voorkomen) verschijnt de registratie meerdere keren; de unique-test vangt dat.
-
-    select *
-    from {{ ref('int_clienten_met_adressen') }}
-    where einddatum is null
-      and adrestype like 'GBA%'
-
-),
-
 locaties as (
 
     select * from {{ ref('stg_onsdb__locations') }}
@@ -74,10 +63,6 @@ definitief as (
         -- Cliënt
         r.client_id,
         r.clientnummer,
-        r.clientnaam,
-        w.adres_volledig                        as woonadres,
-        w.postcode                              as woonadres_postcode,
-        w.plaatsnaam                            as woonadres_plaatsnaam,
 
         -- Groep
         r.groepszorg_groep_id,
@@ -97,8 +82,6 @@ definitief as (
     from registraties r
     inner join vervoer_registraties vr
         on vr.groepszorg_registratie_id = r.groepszorg_registratie_id
-    left join woonadressen w
-        on w.client_id = r.client_id
     left join locaties loc
         on loc.locatie_id = r.groep_locatie_id
     left join adressen adr

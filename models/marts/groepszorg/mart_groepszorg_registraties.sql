@@ -80,7 +80,6 @@ definitief as (
         -- Cliënt
         c.client_id,
         c.clientnummer,
-        c.clientnaam,
 
         -- Groep
         g.groepszorg_groep_id,

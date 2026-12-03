@@ -42,8 +42,6 @@ models:
         description: "Verwijzing naar de cliënt in Ons Administratie"
       - name: clientnummer
         description: "Identificatienummer van de cliënt"
-      - name: clientnaam
-        description: "Samengestelde naam van de cliënt (roepnaam + voorvoegsel + achternaam)"
       - name: groepszorg_groep_id
         description: "Verwijzing naar de groep"
       - name: groepsnaam
@@ -73,8 +71,8 @@ models:
 
   - name: mart_groepszorg_vervoer
     description: >
-      Groepszorg-registraties gefilterd op activiteit 'Vervoer ghz cat 0', verrijkt met
-      cliënt-woonadres (actief GBA-adres) en locatie-adres van de groep.
+      Groepszorg-registraties gefilterd op activiteit 'Vervoer ghz cat 0', verrijkt met het
+      locatie-adres van de groep. Bewust geen clientnaam of woonadres (dataminimalisatie).
       Vervoer wordt alleen bepaald op de registratie zelf (groupcare_activity_registrations), niet
       via de afspraak: die koppeling heeft geen historie en vervoer kan per dag zijn weggehaald.
       Bevat alleen bestaande registraties (geen toekomstige ritplanning).
@@ -103,14 +101,6 @@ models:
         description: "Verwijzing naar de cliënt in Ons Administratie"
       - name: clientnummer
         description: "Identificatienummer van de cliënt"
-      - name: clientnaam
-        description: "Samengestelde naam van de cliënt (roepnaam + voorvoegsel + achternaam)"
-      - name: woonadres
-        description: "Volledig woonadres van de cliënt (actief GBA-adres)"
-      - name: woonadres_postcode
-        description: "Postcode van het woonadres"
-      - name: woonadres_plaatsnaam
-        description: "Plaatsnaam van het woonadres"
       - name: groepszorg_groep_id
         description: "Verwijzing naar de groep"
       - name: groepsnaam
