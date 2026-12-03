@@ -1,10 +1,6 @@
 -- Groepszorg-afspraken: de vaste planning. Eén rij per afspraak (cliënt × groep × weekdag
 -- met periode en tijden). All-time; is_actief geeft aan of de afspraak vandaag loopt.
 -- Testcliënten zijn uitgesloten.
---
--- is_vervoer komt uit groupcare_activity_timelines. Die koppeling heeft geen historie en
--- toont wat er nú op de afspraak staat — geschikt voor planning vooruit, niet om te bepalen
--- of er in het verleden vervoer was (gebruik daarvoor mart_groepszorg_registraties.is_vervoer).
 
 with afspraken as (
 
@@ -48,20 +44,6 @@ locaties as (
 
 ),
 
-vervoer_afspraken as (
-
-    -- Afspraken waar 'Vervoer ghz cat 0' op staat. DISTINCT: M:N koppeltabel.
-
-    select distinct at.groepszorg_afspraak_id
-    from {{ ref('stg_onsdb__groupcare_activity_timelines') }} at
-    inner join {{ ref('stg_onsdb__groupcare_activities') }} ga
-        on ga.groepszorg_activiteit_id = at.groepszorg_activiteit_id
-    inner join {{ ref('stg_onsdb__activities') }} a
-        on a.activiteit_id = ga.activiteit_id
-    where a.identificatienummer = 'Vervoer ghz cat 0'
-
-),
-
 definitief as (
 
     select
@@ -84,8 +66,6 @@ definitief as (
              and (a.einddatum is null or a.einddatum >= CAST(GETDATE() AS DATE))
                 then 1 else 0
         end                                         as is_actief,
-        case when va.groepszorg_afspraak_id is not null then 1 else 0 end
-                                                    as is_vervoer,
 
         -- Cliënt
         gc.client_id,
@@ -119,8 +99,6 @@ definitief as (
         on loc.locatie_id = gcl.locatie_id
     left join {{ ref('stg_onsdb__teams') }} t
         on t.team_id = g.team_id
-    left join vervoer_afspraken va
-        on va.groepszorg_afspraak_id = a.groepszorg_afspraak_id
 
     where gc.client_id is null
        or gc.client_id not in (select client_id from testclienten)

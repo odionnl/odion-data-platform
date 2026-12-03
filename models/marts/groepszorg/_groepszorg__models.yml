@@ -3,7 +3,7 @@ version: 2
 # Groepszorg (Ons Groepszorg, bron groupcare_*):
 #   mart_groepszorg_groepen       (dimensie, 1 rij per groep)
 #   mart_groepszorg_afspraken     (1 rij per afspraak = vaste planning cliënt × groep × weekdag)
-#   mart_groepszorg_registraties  (feit, 1 rij per registratie, all-time; is_vervoer-vlag)
+#   mart_groepszorg_registraties  (feit, 1 rij per registratie, all-time)
 #     └─ mart_groepszorg_registratie_activiteiten  (1 rij per registratie × activiteit)
 #   mart_groepszorg_bezetting     (feit, 1 rij per groep per dag: gepland vs. gerealiseerd)
 
@@ -13,8 +13,8 @@ models:
       Alle groepszorg-registraties (niet-verwijderd) verrijkt met cliëntgegevens en groepsgegevens.
       Eén rij per registratie. Geen datumfilter — bevat historische en toekomstige registraties.
       Testcliënten (int_testclienten) zijn uitgesloten.
-      Ook bron voor de fiatteringswerklijst (is_gefiatteerd = 0 en dagen_open niet leeg) en voor
-      vervoer (is_vervoer = 1). Alle activiteiten per registratie: mart_groepszorg_registratie_activiteiten.
+      Ook bron voor de fiatteringswerklijst (is_gefiatteerd = 0 en dagen_open niet leeg).
+      Activiteiten per registratie (bv. vervoer): mart_groepszorg_registratie_activiteiten.
     columns:
       - name: groepszorg_registratie_id
         description: "Unieke identifier van de registratie"
@@ -33,10 +33,6 @@ models:
         description: "Afspraak (groupcare_timelines) waaruit de registratie gemaakt is; leeg bij een ad-hoc registratie"
       - name: is_ad_hoc
         description: "1 als de registratie niet uit een afspraak komt (groepszorg_afspraak_id leeg), anders 0"
-      - name: is_vervoer
-        description: >
-          1 als 'Vervoer ghz cat 0' op de registratie zelf staat (groupcare_activity_registrations).
-          Bewust niet via de afspraak: die koppeling heeft geen historie en vervoer kan per dag zijn weggehaald.
       - name: dagen_open
         description: >
           Aantal dagen tussen registratiedatum en vandaag, alleen voor niet-gefiatteerde
@@ -155,7 +151,7 @@ models:
   - name: mart_groepszorg_afspraken
     description: >
       Groepszorg-afspraken (vaste planning): één rij per afspraak — welke cliënt op welke weekdag
-      in welke groep, met periode, tijden en of er vervoer op staat. All-time; filter op is_actief
+      in welke groep, met periode en tijden. All-time; filter op is_actief
       voor de lopende planning. Testcliënten uitgesloten.
     columns:
       - name: groepszorg_afspraak_id
@@ -183,11 +179,6 @@ models:
         description: "1 als de afspraak gearchiveerd is"
       - name: is_actief
         description: "1 als de afspraak vandaag loopt: niet gearchiveerd, gestart en niet beëindigd"
-      - name: is_vervoer
-        description: >
-          1 als 'Vervoer ghz cat 0' nu op de afspraak staat (groupcare_activity_timelines).
-          Geen historie: geschikt voor planning vooruit, niet voor vervoer in het verleden
-          (gebruik daarvoor mart_groepszorg_registraties.is_vervoer).
       - name: client_id
         description: "Verwijzing naar de cliënt in Ons Administratie"
       - name: clientnummer

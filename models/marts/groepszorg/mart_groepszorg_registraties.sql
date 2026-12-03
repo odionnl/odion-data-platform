@@ -1,6 +1,6 @@
 -- Groepszorg-registraties: één rij per registratie (niet-verwijderd), all-time.
 -- Testcliënten zijn uitgesloten. Alle activiteiten per registratie staan in
--- mart_groepszorg_registratie_activiteiten; is_vervoer is een vlag voor de meest gebruikte.
+-- mart_groepszorg_registratie_activiteiten (bv. vervoer: activiteit_nummer = 'Vervoer ghz cat 0').
 
 with registraties as (
 
@@ -44,21 +44,6 @@ teams as (
 
 ),
 
-vervoer_registraties as (
-
-    -- Registraties met 'Vervoer ghz cat 0' op de registratie zelf. Bewust niet via de
-    -- afspraak: die koppeling heeft geen historie en vervoer kan per dag zijn weggehaald.
-
-    select distinct ar.groepszorg_registratie_id
-    from {{ ref('stg_onsdb__groupcare_activity_registrations') }} ar
-    inner join {{ ref('stg_onsdb__groupcare_activities') }} ga
-        on ga.groepszorg_activiteit_id = ar.groepszorg_activiteit_id
-    inner join {{ ref('stg_onsdb__activities') }} a
-        on a.activiteit_id = ga.activiteit_id
-    where a.identificatienummer = 'Vervoer ghz cat 0'
-
-),
-
 testclienten as (
 
     select client_id from {{ ref('int_testclienten') }}
@@ -95,7 +80,6 @@ definitief as (
         r.is_gefiatteerd,
         r.groepszorg_afspraak_id,
         case when r.groepszorg_afspraak_id is null then 1 else 0 end    as is_ad_hoc,
-        case when vr.groepszorg_registratie_id is not null then 1 else 0 end as is_vervoer,
         -- Fiatteringsachterstand: alleen gevuld voor niet-gefiatteerde registraties vóór vandaag
         case
             when r.is_gefiatteerd = 0 and r.registratie_datum < CAST(GETDATE() AS DATE)
@@ -141,8 +125,6 @@ definitief as (
         on t.team_id = g.team_id
     left join medewerkers_per_registratie mr
         on mr.groepszorg_registratie_id = r.groepszorg_registratie_id
-    left join vervoer_registraties vr
-        on vr.groepszorg_registratie_id = r.groepszorg_registratie_id
 
     where r.client_id not in (select client_id from testclienten)
 
