@@ -98,6 +98,10 @@ models:
         description: "Identificatienummer van de activiteit (bv. 'Vervoer ghz cat 0')"
       - name: activiteit_beschrijving
         description: "Beschrijving van de activiteit"
+      - name: activiteitgroep_id
+        description: "Activiteitgroep (uursoortcategorie) van de activiteit in Ons Administratie"
+      - name: uursoortcategorie
+        description: "Naam van de activiteitgroep (uursoortcategorie) zoals ingericht in Ons, bv. voor filteren op GHZ-uursoorten"
       - name: is_declarabel
         description: "1 als de uursoort declarabel is volgens de eenmalige-toeslag-instelling"
       - name: aangemaakt_op

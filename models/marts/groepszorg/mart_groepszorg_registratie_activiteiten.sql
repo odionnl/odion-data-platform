@@ -27,6 +27,12 @@ activiteiten as (
 
 ),
 
+activiteitgroepen as (
+
+    select * from {{ ref('stg_onsdb__activity_groups') }}
+
+),
+
 definitief as (
 
     select
@@ -35,6 +41,8 @@ definitief as (
         a.activiteit_id,
         a.identificatienummer                   as activiteit_nummer,
         a.beschrijving                          as activiteit_beschrijving,
+        a.activiteitgroep_id,
+        ag.activiteitgroep_naam                 as uursoortcategorie,
         ar.is_declarabel,
         ar.aangemaakt_op,
         ar.gewijzigd_op
@@ -46,6 +54,8 @@ definitief as (
         on ga.groepszorg_activiteit_id = ar.groepszorg_activiteit_id
     left join activiteiten a
         on a.activiteit_id = ga.activiteit_id
+    left join activiteitgroepen ag
+        on ag.activiteitgroep_id = a.activiteitgroep_id
 
 )
 

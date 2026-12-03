@@ -1305,6 +1305,19 @@ models:
       - name: groepszorg_activiteit_id
         description: "Verwijzing naar stg_onsdb__groupcare_activities.groepszorg_activiteit_id"
 
+  - name: stg_onsdb__activity_groups
+    description: "Categorieën van activiteiten (uursoortcategorieën) uit Ons Administratie."
+    columns:
+      - name: activiteitgroep_id
+        description: "Unieke identifier van de activiteitgroep (objectId) — joint met stg_onsdb__activities.activiteitgroep_id"
+        tests: [unique, not_null]
+      - name: activiteitgroep_naam
+        description: "Naam van de activiteitgroep (uursoortcategorie)"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging"
+
   - name: stg_onsdb__groupcare_activity_registrations
     description: >
       Koppeltabel tussen groepszorg-registraties en groepszorg-activiteiten: de activiteit (uursoort)
