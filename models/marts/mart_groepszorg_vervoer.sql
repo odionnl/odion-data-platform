@@ -4,10 +4,10 @@
 -- Bouwt op mart_groepszorg_registraties: testcliënten en verwijderde registraties
 -- (status 4) zijn daar al uitgesloten. Geen datum- of statusfilter — Power BI filtert verder.
 --
--- Vervoer wordt op twee plekken gezocht:
---   1. op de registratie zelf (groupcare_activity_registrations) — ook ad-hoc registraties
---   2. op de afspraak waaruit de registratie komt (groupcare_activity_timelines)
--- activiteit_bron zegt waar het gevonden is; bij beide wint 'registratie'.
+-- Vervoer wordt alleen bepaald op de registratie zelf (groupcare_activity_registrations).
+-- Ons kopieert de activiteiten van de afspraak naar de registratie; wat daar staat is wat
+-- er die dag echt gebeurd is. De afspraak (groupcare_activity_timelines) wordt bewust niet
+-- gebruikt: die koppeling heeft geen historie en vervoer kan per dag zijn weggehaald.
 
 with registraties as (
 
@@ -25,19 +25,10 @@ vervoer_activiteiten as (
 
 ),
 
-via_registratie as (
+vervoer_registraties as (
 
     select distinct groepszorg_registratie_id
     from {{ ref('stg_onsdb__groupcare_activity_registrations') }}
-    where groepszorg_activiteit_id in (select groepszorg_activiteit_id from vervoer_activiteiten)
-
-),
-
-via_afspraak as (
-
-    -- DISTINCT: activity_timelines is een M:N koppeltabel.
-    select distinct groepszorg_afspraak_id
-    from {{ ref('stg_onsdb__groupcare_activity_timelines') }}
     where groepszorg_activiteit_id in (select groepszorg_activiteit_id from vervoer_activiteiten)
 
 ),
@@ -79,10 +70,6 @@ definitief as (
         r.is_gefiatteerd,
         r.groepszorg_afspraak_id,
         r.is_ad_hoc,
-        case
-            when vr.groepszorg_registratie_id is not null then 'registratie'
-            else 'afspraak'
-        end                                     as activiteit_bron,
 
         -- Cliënt
         r.client_id,
@@ -108,19 +95,14 @@ definitief as (
         r.gewijzigd_op
 
     from registraties r
-    left join via_registratie vr
+    inner join vervoer_registraties vr
         on vr.groepszorg_registratie_id = r.groepszorg_registratie_id
-    left join via_afspraak va
-        on va.groepszorg_afspraak_id = r.groepszorg_afspraak_id
     left join woonadressen w
         on w.client_id = r.client_id
     left join locaties loc
         on loc.locatie_id = r.groep_locatie_id
     left join adressen adr
         on adr.adres_id = loc.adres_id
-
-    where vr.groepszorg_registratie_id is not null
-       or va.groepszorg_afspraak_id is not null
 
 )
 

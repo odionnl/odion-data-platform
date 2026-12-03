@@ -883,8 +883,9 @@ models:
     description: >
       Groepszorg-registraties gefilterd op activiteit 'Vervoer ghz cat 0', verrijkt met
       cliënt-woonadres (actief GBA-adres) en locatie-adres van de groep.
-      De activiteit wordt bepaald via de registratie zelf (groupcare_activity_registrations) én via
-      de afspraak (groupcare_activity_timelines); zie activiteit_bron.
+      Vervoer wordt alleen bepaald op de registratie zelf (groupcare_activity_registrations), niet
+      via de afspraak: die koppeling heeft geen historie en vervoer kan per dag zijn weggehaald.
+      Bevat alleen bestaande registraties (geen toekomstige ritplanning).
       Eén rij per registratie. Geen datum- of statusfilter — Power BI filtert verder op
       registratie_datum en status. Bouwt op mart_groepszorg_registraties, dus testcliënten
       en verwijderde registraties zijn uitgesloten.
@@ -906,14 +907,6 @@ models:
         description: "Afspraak (groupcare_timelines) waaruit de registratie gemaakt is; leeg bij een ad-hoc registratie"
       - name: is_ad_hoc
         description: "1 als de registratie niet uit een afspraak komt (groepszorg_afspraak_id leeg), anders 0"
-      - name: activiteit_bron
-        description: >
-          Waar de vervoer-activiteit gevonden is: 'registratie' (op de registratie zelf) of
-          'afspraak' (alleen via de geplande afspraak). Bij beide wint 'registratie'.
-        tests:
-          - accepted_values:
-              arguments:
-                values: ['registratie', 'afspraak']
       - name: client_id
         description: "Verwijzing naar de cliënt in Ons Administratie"
       - name: clientnummer
