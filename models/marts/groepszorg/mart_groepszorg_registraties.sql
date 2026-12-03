@@ -1,5 +1,6 @@
 -- Groepszorg-registraties: één rij per registratie (niet-verwijderd), all-time.
--- Testcliënten zijn uitgesloten. is_vervoer: 'Vervoer ghz cat 0' staat op de registratie.
+-- Testcliënten zijn uitgesloten. Alle activiteiten per registratie staan in
+-- mart_groepszorg_registratie_activiteiten; is_vervoer is een vlag voor de meest gebruikte.
 
 with registraties as (
 

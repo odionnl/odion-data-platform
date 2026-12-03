@@ -4,6 +4,7 @@ version: 2
 #   mart_groepszorg_groepen       (dimensie, 1 rij per groep)
 #   mart_groepszorg_afspraken     (1 rij per afspraak = vaste planning cliënt × groep × weekdag)
 #   mart_groepszorg_registraties  (feit, 1 rij per registratie, all-time; is_vervoer-vlag)
+#     └─ mart_groepszorg_registratie_activiteiten  (1 rij per registratie × activiteit)
 #   mart_groepszorg_bezetting     (feit, 1 rij per groep per dag: gepland vs. gerealiseerd)
 
 models:
@@ -13,7 +14,7 @@ models:
       Eén rij per registratie. Geen datumfilter — bevat historische en toekomstige registraties.
       Testcliënten (int_testclienten) zijn uitgesloten.
       Ook bron voor de fiatteringswerklijst (is_gefiatteerd = 0 en dagen_open niet leeg) en voor
-      vervoer (is_vervoer = 1).
+      vervoer (is_vervoer = 1). Alle activiteiten per registratie: mart_groepszorg_registratie_activiteiten.
     columns:
       - name: groepszorg_registratie_id
         description: "Unieke identifier van de registratie"
@@ -76,6 +77,37 @@ models:
         description: "Tijdstip van aanmaken van de registratie"
       - name: gewijzigd_op
         description: "Tijdstip van laatste wijziging van de registratie"
+
+  - name: mart_groepszorg_registratie_activiteiten
+    description: >
+      Activiteiten (uursoorten) per groepszorg-registratie: één rij per registratie × activiteit
+      (groupcare_activity_registrations). Koppel-mart naast mart_groepszorg_registraties; relatie op
+      groepszorg_registratie_id. Alleen registraties die in mart_groepszorg_registraties staan
+      (geen verwijderde registraties, geen testcliënten).
+    columns:
+      - name: groepszorg_activiteit_registratie_id
+        description: "Unieke identifier van de koppeling registratie × activiteit"
+        tests: [unique, not_null]
+      - name: groepszorg_registratie_id
+        description: "Verwijzing naar mart_groepszorg_registraties"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_groepszorg_registraties')
+                field: groepszorg_registratie_id
+      - name: activiteit_id
+        description: "ObjectId van de activiteit in Ons Administratie"
+      - name: activiteit_nummer
+        description: "Identificatienummer van de activiteit (bv. 'Vervoer ghz cat 0')"
+      - name: activiteit_beschrijving
+        description: "Beschrijving van de activiteit"
+      - name: is_declarabel
+        description: "1 als de uursoort declarabel is volgens de eenmalige-toeslag-instelling"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken van de koppeling"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging van de koppeling"
 
   - name: mart_groepszorg_groepen
     description: >
