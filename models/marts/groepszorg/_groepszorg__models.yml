@@ -4,7 +4,8 @@ version: 2
 #   mart_groepszorg_groepen       (dimensie, 1 rij per groep)
 #   mart_groepszorg_afspraken     (1 rij per afspraak = vaste planning cliënt × groep × weekdag)
 #   mart_groepszorg_registraties  (feit, 1 rij per registratie, all-time)
-#     └─ mart_groepszorg_registratie_activiteiten  (1 rij per registratie × activiteit)
+#     ├─ mart_groepszorg_registratie_activiteiten  (1 rij per registratie × activiteit, met uursoortcategorie)
+#     └─ mart_groepszorg_registratie_financiering  (1-op-1: financiering/Jeugdwet op registratiedatum)
 #   mart_groepszorg_bezetting     (feit, 1 rij per groep per dag: gepland vs. gerealiseerd)
 
 models:
@@ -108,6 +109,38 @@ models:
         description: "Tijdstip van aanmaken van de koppeling"
       - name: gewijzigd_op
         description: "Tijdstip van laatste wijziging van de koppeling"
+
+  - name: mart_groepszorg_registratie_financiering
+    description: >
+      Financiering van de cliënt op de datum van elke groepszorg-registratie. Eén rij per registratie,
+      1-op-1 met mart_groepszorg_registraties (relatie op groepszorg_registratie_id).
+      Geldig = zorglegitimatie (geknipte datums) met startdatum <= registratie_datum en einddatum leeg
+      of >= registratie_datum (einddatum telt mee). Bij meerdere geldige legitimaties: Jeugdwet-vlag
+      als er minstens één Jeugdwet is; financieringstype volgens de rangorde van
+      int_clienten_financiering_actueel (ZZP > WMO > Jeugdwet > PGB > Onderaanneming > overig).
+    columns:
+      - name: groepszorg_registratie_id
+        description: "Verwijzing naar mart_groepszorg_registraties"
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_groepszorg_registraties')
+                field: groepszorg_registratie_id
+      - name: financieringstype_op_registratiedatum
+        description: >
+          Financieringstype van de geldige zorglegitimatie op de registratiedatum (hoogste prioriteit
+          bij meerdere). Leeg = geen geldige zorglegitimatie op die dag.
+      - name: is_jeugdwet_op_registratiedatum
+        description: "1 als de cliënt op de registratiedatum minstens één geldige Jeugdwet-legitimatie had, anders 0"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: aantal_geldige_legitimaties
+        description: "Aantal zorglegitimaties dat op de registratiedatum geldig was (0 = geen)"
 
   - name: mart_groepszorg_groepen
     description: >
