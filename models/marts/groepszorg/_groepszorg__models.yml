@@ -1,0 +1,223 @@
+version: 2
+
+# Groepszorg (Ons Groepszorg, bron groupcare_*):
+#   mart_groepszorg_groepen       (dimensie, 1 rij per groep)
+#   mart_groepszorg_registraties  (feit, 1 rij per registratie, all-time)
+#     └─ mart_groepszorg_vervoer  (registraties met vervoer + adressen)
+#   mart_groepszorg_bezetting     (feit, 1 rij per groep per dag: gepland vs. gerealiseerd)
+
+models:
+  - name: mart_groepszorg_registraties
+    description: >
+      Alle groepszorg-registraties (niet-verwijderd) verrijkt met cliëntgegevens en groepsgegevens.
+      Eén rij per registratie. Geen datumfilter — bevat historische en toekomstige registraties.
+      Testcliënten (int_testclienten) zijn uitgesloten.
+      Ook bron voor de fiatteringswerklijst: filter op is_gefiatteerd = 0 en dagen_open niet leeg.
+    columns:
+      - name: groepszorg_registratie_id
+        description: "Unieke identifier van de registratie"
+        tests: [unique, not_null]
+      - name: registratie_datum
+        description: "Datum van de registratie"
+      - name: starttijd
+        description: "Starttijd van de registratie"
+      - name: eindtijd
+        description: "Eindtijd van de registratie"
+      - name: status
+        description: "Leesbare status: Aanwezig, Afwezig, Aangemaakt of No-show"
+      - name: is_gefiatteerd
+        description: "1 als de registratie gefiatteerd (goedgekeurd) is"
+      - name: groepszorg_afspraak_id
+        description: "Afspraak (groupcare_timelines) waaruit de registratie gemaakt is; leeg bij een ad-hoc registratie"
+      - name: is_ad_hoc
+        description: "1 als de registratie niet uit een afspraak komt (groepszorg_afspraak_id leeg), anders 0"
+      - name: dagen_open
+        description: >
+          Aantal dagen tussen registratiedatum en vandaag, alleen voor niet-gefiatteerde
+          registraties vóór vandaag (anders leeg). Bruikbaar voor ouderdom van de fiatteringsachterstand.
+      - name: aantal_betrokken_medewerkers
+        description: "Aantal medewerkers gekoppeld aan de registratie (groupcare_employee_registrations, M:N)"
+      - name: client_id
+        description: "Verwijzing naar de cliënt in Ons Administratie"
+      - name: clientnummer
+        description: "Identificatienummer van de cliënt"
+      - name: clientnaam
+        description: "Samengestelde naam van de cliënt (roepnaam + voorvoegsel + achternaam)"
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar de groep"
+      - name: groepsnaam
+        description: "Naam van de groep"
+      - name: is_groep_gearchiveerd
+        description: "1 als de groep gearchiveerd is"
+      - name: min_capaciteit
+        description: "Minimale capaciteit van de groep"
+      - name: max_capaciteit
+        description: "Maximale capaciteit van de groep"
+      - name: groep_locatie_id
+        description: "Locatie van de groep (ObjectId in Ons Administratie)"
+      - name: groep_locatienaam
+        description: "Naam van de locatie waaraan de groep gekoppeld is"
+      - name: team_id
+        description: "Team van de groep (ClusterObjectId in Ons Administratie)"
+      - name: teamnaam
+        description: "Naam van het team"
+      - name: aantal_uren
+        description: "Duur van de registratie in uren (afgerond)"
+      - name: aantal_dagdelen
+        description: "Duur van de registratie in dagdelen van 4 uur (afgerond)"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken van de registratie"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging van de registratie"
+
+  - name: mart_groepszorg_vervoer
+    description: >
+      Groepszorg-registraties gefilterd op activiteit 'Vervoer ghz cat 0', verrijkt met
+      cliënt-woonadres (actief GBA-adres) en locatie-adres van de groep.
+      Vervoer wordt alleen bepaald op de registratie zelf (groupcare_activity_registrations), niet
+      via de afspraak: die koppeling heeft geen historie en vervoer kan per dag zijn weggehaald.
+      Bevat alleen bestaande registraties (geen toekomstige ritplanning).
+      Eén rij per registratie. Geen datum- of statusfilter — Power BI filtert verder op
+      registratie_datum en status. Bouwt op mart_groepszorg_registraties, dus testcliënten
+      en verwijderde registraties zijn uitgesloten.
+    columns:
+      - name: groepszorg_registratie_id
+        description: "Unieke identifier van de registratie"
+        tests: [unique, not_null]
+      - name: registratie_datum
+        description: "Datum van de registratie"
+      - name: starttijd
+        description: "Starttijd van de registratie"
+      - name: eindtijd
+        description: "Eindtijd van de registratie"
+      - name: status
+        description: "Leesbare status: Aanwezig, Afwezig, Aangemaakt of No-show"
+      - name: is_gefiatteerd
+        description: "1 als de registratie gefiatteerd (goedgekeurd) is"
+      - name: groepszorg_afspraak_id
+        description: "Afspraak (groupcare_timelines) waaruit de registratie gemaakt is; leeg bij een ad-hoc registratie"
+      - name: is_ad_hoc
+        description: "1 als de registratie niet uit een afspraak komt (groepszorg_afspraak_id leeg), anders 0"
+      - name: client_id
+        description: "Verwijzing naar de cliënt in Ons Administratie"
+      - name: clientnummer
+        description: "Identificatienummer van de cliënt"
+      - name: clientnaam
+        description: "Samengestelde naam van de cliënt (roepnaam + voorvoegsel + achternaam)"
+      - name: woonadres
+        description: "Volledig woonadres van de cliënt (actief GBA-adres)"
+      - name: woonadres_postcode
+        description: "Postcode van het woonadres"
+      - name: woonadres_plaatsnaam
+        description: "Plaatsnaam van het woonadres"
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar de groep"
+      - name: groepsnaam
+        description: "Naam van de groep"
+      - name: is_groep_gearchiveerd
+        description: "1 als de groep gearchiveerd is"
+      - name: groep_locatie_id
+        description: "Verwijzing naar de locatie van de groep (ObjectId in Ons Administratie)"
+      - name: groep_locatienaam
+        description: "Naam van de locatie waaraan de groep gekoppeld is"
+      - name: groep_postcode
+        description: "Postcode van het locatie-adres (bruikbaar voor Azure Maps / rit-analyses)"
+      - name: groep_plaatsnaam
+        description: "Plaatsnaam van het locatie-adres"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken van de registratie"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging van de registratie"
+
+  - name: mart_groepszorg_groepen
+    description: >
+      Groepszorg-groepen: één rij per groep met locatie, team, capaciteit, weekdagen en het
+      aantal actieve deelnemers vandaag (niet-gearchiveerde afspraken die vandaag lopen,
+      excl. testcliënten). Gearchiveerde groepen zitten erin — filter op is_gearchiveerd.
+    columns:
+      - name: groepszorg_groep_id
+        description: "Unieke identifier van de groep"
+        tests: [unique, not_null]
+      - name: groepsnaam
+        description: "Naam van de groep"
+      - name: is_gearchiveerd
+        description: "1 als de groep gearchiveerd is"
+      - name: gearchiveerd_na
+        description: "Moment waarna de groep gearchiveerd wordt"
+      - name: standaard_starttijd
+        description: "Standaard starttijd"
+      - name: standaard_eindtijd
+        description: "Standaard eindtijd"
+      - name: min_capaciteit
+        description: "Minimale capaciteit"
+      - name: max_capaciteit
+        description: "Maximale capaciteit"
+      - name: aantal_actieve_deelnemers
+        description: "Aantal unieke cliënten met een vandaag lopende, niet-gearchiveerde afspraak in deze groep"
+      - name: aantal_deelnemers_maandag
+        description: >
+          Aantal unieke cliënten met een vandaag lopende afspraak op maandag (idem dinsdag t/m zondag).
+          Afgeleid uit groupcare_timelines; de weekdag-vlaggen op groupcare_groups worden bij Odion
+          niet gevuld. 0 = groep heeft op die dag geen deelnemers.
+      - name: groep_locatie_id
+        description: "Locatie van de groep (ObjectId in Ons Administratie)"
+      - name: groep_locatienaam
+        description: "Naam van de locatie"
+      - name: groep_postcode
+        description: "Postcode van het locatie-adres"
+      - name: groep_plaatsnaam
+        description: "Plaatsnaam van het locatie-adres"
+      - name: team_id
+        description: "Team van de groep (ClusterObjectId in Ons Administratie)"
+      - name: teamnaam
+        description: "Naam van het team"
+
+  - name: mart_groepszorg_bezetting
+    description: >
+      Bezetting per groep per dag: gepland (afspraakmomenten) naast gerealiseerd (registraties per
+      status) en capaciteit. Alleen tellingen, geen cliëntgegevens. Testcliënten uitgesloten.
+      Let op: afspraakmomenten (groupcare_timeline_occurrences) zijn een momentopname die Ons
+      Groepszorg bijwerkt of verwijdert — geplande aantallen in het verleden kunnen onvolledig zijn.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - groepszorg_groep_id
+              - datum
+    columns:
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar mart_groepszorg_groepen"
+        tests: [not_null]
+      - name: datum
+        description: "Dag"
+        tests: [not_null]
+      - name: groepsnaam
+        description: "Naam van de groep"
+      - name: max_capaciteit
+        description: "Maximale capaciteit van de groep"
+      - name: aantal_gepland
+        description: "Aantal afspraakmomenten (geplande deelnemers)"
+      - name: aantal_afwezig_gemeld_client
+        description: "Aantal geplande momenten waarvoor de cliënt afwezig gemeld is"
+      - name: aantal_afwezig_gemeld_groep
+        description: "Aantal geplande momenten afwezig door groepsafwezigheid"
+      - name: aantal_registraties
+        description: "Aantal (niet-verwijderde) registraties"
+      - name: aantal_aanwezig
+        description: "Registraties met status Aanwezig"
+      - name: aantal_afwezig
+        description: "Registraties met status Afwezig"
+      - name: aantal_aangemaakt
+        description: "Registraties met status Aangemaakt (nog niet afgehandeld)"
+      - name: aantal_no_show
+        description: "Registraties met status No-show"
+      - name: aantal_ongepland_geregistreerd
+        description: "Registraties zonder onderliggende afspraak (ad-hoc)"
+      - name: aantal_gefiatteerd
+        description: "Gefiatteerde registraties"
+      - name: bezettingsgraad
+        description: "aantal_aanwezig / max_capaciteit (leeg als max_capaciteit 0 of leeg is)"
+      - name: is_groep_gesloten
+        description: "1 als de dag binnen een niet-gearchiveerde groepsafwezigheid valt"
+      - name: is_verleden
+        description: "1 als de datum vandaag of eerder is"
