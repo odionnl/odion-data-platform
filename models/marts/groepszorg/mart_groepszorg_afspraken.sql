@@ -4,7 +4,7 @@
 --
 -- is_vervoer komt uit groupcare_activity_timelines. Die koppeling heeft geen historie en
 -- toont wat er nú op de afspraak staat — geschikt voor planning vooruit, niet om te bepalen
--- of er in het verleden vervoer was (gebruik daarvoor mart_groepszorg_vervoer).
+-- of er in het verleden vervoer was (gebruik daarvoor mart_groepszorg_registraties.is_vervoer).
 
 with afspraken as (
 
