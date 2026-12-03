@@ -410,6 +410,48 @@ sources:
       - name: groupcare_activity_timelines
         description: "Koppeltabel tussen groepszorg-afspraken (timeline_id) en groepszorg-activiteiten. Eén timeline kan in de tijd aan verschillende activiteiten gekoppeld zijn."
 
+      - name: groupcare_activity_registrations
+        description: "Koppeltabel tussen groepszorg-registraties en groepszorg-activiteiten (uursoort op de registratie zelf), incl. declarabel-vlag."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: groupcare_timelines
+        description: "Groepszorg-afspraken (planning): cliënt, groep, weekdag, herhaling, periode en tijden."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: groupcare_timeline_occurrences
+        description: "Berekende afspraakmomenten per dag. Momentopname: Ons Groepszorg werkt deze bij of verwijdert ze."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: groupcare_clients
+        description: "Bridge-tabel: koppeling tussen groepszorg-client-ID en Ons Administratie client-ID."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: groupcare_unavailabilities
+        description: "Groepsafwezigheid: periodes waarin een groep niet doorgaat."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: groupcare_employees
+        description: "Bridge-tabel: koppeling tussen groepszorg-medewerker-ID en Ons Administratie medewerker-ID."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: groupcare_employee_registrations
+        description: "Koppeltabel medewerker ↔ groepszorg-registratie; verifier = medewerker heeft gefiatteerd."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
       # -- Ons Agenda --
       - name: agenda_events
         description: "Ons Agenda: afspraken (eenmalig of herhalende reeks). Tijdzone Z."
