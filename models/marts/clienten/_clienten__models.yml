@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: mart_clienten
+    description: >
+      Alle cliënten (historisch + actueel) met leeftijd en in-zorg vlag.
+      Eén rij per client. Gebruik mart_clienten_actueel voor cliënten in zorg
+      met hoofdlocatie en financiering.
+    columns:
+      - name: client_id
+        description: "Unieke identifier van de client"
+        tests: [unique, not_null]
+      - name: clientnummer
+        description: "Extern cliëntnummer (identificationNo) uit ONS"
+      - name: voornaam
+        description: "Officiële voornaam van de client (firstName)"
+      - name: roepnaam
+        description: "Roepnaam van de client (givenName) — gebruik dit voor weergave"
+      - name: voorvoegsel
+        description: "Tussenvoegsel (bijv. 'van den')"
+      - name: achternaam
+        description: "Achternaam van de client"
+      - name: leeftijd
+        description: "Leeftijd in jaren, berekend op basis van vandaag. -1 = onbekend (geboortedatum ontbreekt). Sleutel voor relatie met mart_leeftijdsgroepen."
+      - name: is_in_zorg
+        description: "1 als client een actieve zorgtoewijzing heeft op vandaag, anders 0"
+
+  - name: mart_clienten_actueel
+    description: >
+      Snapshot: cliënten die vandaag in zorg zijn, verrijkt met huidige
+      hoofdlocatie, primaire financieringsvorm en vlag voor geldige zorglegitimatie.
+      View op mart_clienten.
+    columns:
+      - name: hoofdlocatie_id
+        description: "Locatie-ID van de huidige hoofdlocatie (type MAIN)"
+      - name: hoofdlocatienaam
+        description: "Naam van de huidige hoofdlocatie"
+      - name: financiering
+        description: "Primaire financieringsvorm op basis van actieve zorglegitimaties (bijv. Zorgzwaartepakket)"
+      - name: heeft_geldige_legitimatie
+        description: "1 als client minstens één actieve zorglegitimatie heeft vandaag, anders 0"
+
+  - name: mart_clienten_urls
+    description: >
+      Deep-links naar ONS per client (administratie, zorgplan, rapportages, medicatie, agenda).
+      Eén rij per client.
+    columns:
+      - name: client_id
+        description: "Unieke identifier van de client"
+        tests: [unique, not_null]
+      - name: url_ons_administratie
+        description: "Deep-link naar ONS administratie van deze client"
+      - name: url_ons_zorgplan
+        description: "Deep-link naar het zorgplan van deze client in ONS dossier"
+      - name: url_ons_rapportages
+        description: "Deep-link naar de rapportages van deze client in ONS dossier"
+      - name: url_ons_medicatie
+        description: "Deep-link naar het medicatieoverzicht van deze client in ONS dossier"
+      - name: url_ons_agenda
+        description: "Deep-link naar de agenda van deze client in ONS dossier"
+      - name: url_ons_vragenlijsten
+        description: "Deep-link naar de vragenlijst-resultaten van deze client in ONS dossier"
+
+  - name: mart_leeftijdsgroepen
+    description: >
+      Lookup-mart (dim-tabel) met één rij per leeftijd (-1 t/m 120) en de bijbehorende
+      leeftijdsgroep-labels + sorteerkolommen. In Power BI joinen via leeftijd op
+      mart_clienten. Leeftijd -1 is de sentinel voor onbekende leeftijd ('Onbekend').
+    columns:
+      - name: leeftijd
+        description: "Leeftijd in jaren (-1 t/m 120). -1 = onbekend. Sleutel voor relatie met mart_clienten."
+        tests: [unique, not_null]
+      - name: leeftijdsgroep1
+        description: "Leeftijdsgroep: <18, 18-49, 50-64, 65+ of Onbekend"
+      - name: leeftijdsgroep1_volgorde
+        description: "Sorteerkolom voor leeftijdsgroep1 (1=<18, 2=18-49, 3=50-64, 4=65+, 5=Onbekend). Gebruik in Power BI als 'Sort by column' voor leeftijdsgroep1."
+      - name: leeftijdsgroep2
+        description: "Leeftijdsgroep fijnmazig: <18, 18-30, 31-50, 50+ of Onbekend"
+      - name: leeftijdsgroep2_volgorde
+        description: "Sorteerkolom voor leeftijdsgroep2 (1=<18, 2=18-30, 3=31-50, 4=50+, 5=Onbekend). Gebruik in Power BI als 'Sort by column' voor leeftijdsgroep2."
+      - name: leeftijdsgroep3
+        description: "Leeftijdsgroep grofmazig: <18, 18-49, 50+ of Onbekend"
+      - name: leeftijdsgroep3_volgorde
+        description: "Sorteerkolom voor leeftijdsgroep3 (1=<18, 2=18-49, 3=50+, 4=Onbekend). Gebruik in Power BI als 'Sort by column' voor leeftijdsgroep3."

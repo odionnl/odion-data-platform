@@ -1,3 +1,5 @@
+{{ config(materialized='view') }}
+
 -- Snapshot: alleen actieve zorglegitimaties.
 -- Dunne view op mart_zorglegitimaties.
 

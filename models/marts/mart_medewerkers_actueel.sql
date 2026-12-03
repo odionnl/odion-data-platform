@@ -1,3 +1,5 @@
+{{ config(materialized='view') }}
+
 -- Snapshot: alleen medewerkers met een actief contract vandaag.
 -- Dunne view op mart_medewerkers.
 

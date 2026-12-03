@@ -1,0 +1,95 @@
+version: 2
+
+models:
+  - name: mart_zorglegitimaties
+    description: >
+      Alle zorglegitimaties (historisch + actueel) met clientgegevens, teamnaam,
+      financieringstype en samenvatting van gekoppelde producten. Eén rij per zorglegitimatie.
+    columns:
+      - name: zorglegitimatie_id
+        description: "Unieke identifier van de zorglegitimatie"
+        tests: [unique, not_null]
+      - name: zorglegitimatie_type
+        description: "Type van de zorglegitimatie"
+      - name: legitimatienummer
+        description: "Nummer van de zorglegitimatie"
+      - name: startdatum
+        description: "Effectieve startdatum van de zorglegitimatie, geknipt op overlap met andere zorglegitimaties (beginDateClipped)"
+      - name: einddatum
+        description: "Effectieve einddatum van de zorglegitimatie, geknipt op overlap met andere zorglegitimaties (endDateClipped)"
+      - name: startdatum_origineel
+        description: "Administratief ingevoerde startdatum, vóór overlap-correctie (beginDate)"
+      - name: einddatum_origineel
+        description: "Administratief ingevoerde einddatum, vóór overlap-correctie (endDate)"
+      - name: client_id
+        description: "Verwijzing naar de client"
+      - name: client_naam
+        description: "Volledige naam van de client (roepnaam + voorvoegsel + achternaam)"
+      - name: financieringstype_id
+        description: "Verwijzing naar het financieringstype van de zorglegitimatie"
+      - name: financieringstype_legitimatie
+        description: "Naam van het financieringstype van de zorglegitimatie (bijv. ZZP, WMO, Jeugdwet)"
+      - name: debiteur_id
+        description: "Verwijzing naar de debiteur"
+      - name: uitsluiten_van_facturatie
+        description: "Of de zorglegitimatie uitgesloten is van facturatie (0/1)"
+      - name: aantal_producten
+        description: "Aantal gekoppelde producten"
+      - name: totaal_minuten
+        description: "Totaal aantal minuten van gekoppelde producten"
+      - name: is_actief
+        description: "Of de zorglegitimatie vandaag actief is (0/1)"
+
+  - name: mart_zorglegitimaties_actueel
+    description: >
+      Snapshot: alleen actieve zorglegitimaties.
+      View op mart_zorglegitimaties met filter is_actief = 1.
+
+  - name: mart_zorglegitimatie_producten
+    description: >
+      Alle zorglegitimatie-producten (historisch + actueel) met legitimatie-context,
+      clientgegevens en financieringstype. Eén rij per zorglegitimatie-product.
+    columns:
+      - name: zorglegitimatie_product_id
+        description: "Unieke identifier van het zorglegitimatie-product"
+        tests: [unique, not_null]
+      - name: zorglegitimatie_id
+        description: "Verwijzing naar de zorglegitimatie"
+        tests: [not_null]
+      - name: product_id
+        description: "Verwijzing naar het product"
+      - name: hoeveelheid_in_minuten
+        description: "Aantal minuten van het product"
+      - name: startdatum
+        description: "Effectieve startdatum van het product, geknipt op overlap met andere zorglegitimaties (beginDateClipped)"
+      - name: einddatum
+        description: "Effectieve einddatum van het product, geknipt op overlap met andere zorglegitimaties (endDateClipped)"
+      - name: startdatum_origineel
+        description: "Administratief ingevoerde startdatum van het product, vóór overlap-correctie (beginDate)"
+      - name: einddatum_origineel
+        description: "Administratief ingevoerde einddatum van het product, vóór overlap-correctie (endDate)"
+      - name: zorglegitimatie_type
+        description: "Type van de bijbehorende zorglegitimatie"
+      - name: legitimatienummer
+        description: "Nummer van de bijbehorende zorglegitimatie"
+      - name: startdatum_legitimatie
+        description: "Startdatum van de bijbehorende zorglegitimatie"
+      - name: einddatum_legitimatie
+        description: "Einddatum van de bijbehorende zorglegitimatie"
+      - name: client_id
+        description: "Verwijzing naar de client"
+      - name: clientnummer
+        description: "Extern clientnummer (identificationNo)"
+      - name: client_naam
+        description: "Volledige naam van de client (roepnaam + voorvoegsel + achternaam)"
+      - name: financieringstype_legitimatie
+        description: "Naam van het financieringstype op zorglegitimatie-niveau (uit care_orders.financeTypeObjectId)"
+      - name: financieringstype_product
+        description: "Naam van het financieringstype op product-niveau (uit products.financeTypeObjectId) — kan afwijken van financieringstype_legitimatie"
+      - name: is_actief
+        description: "Of het product vandaag actief is (0/1)"
+
+  - name: mart_zorglegitimatie_producten_actueel
+    description: >
+      Snapshot: alleen actieve zorglegitimatie-producten.
+      View op mart_zorglegitimatie_producten met filter is_actief = 1.

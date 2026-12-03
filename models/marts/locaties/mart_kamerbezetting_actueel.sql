@@ -1,3 +1,5 @@
+{{ config(materialized='view') }}
+
 -- Snapshot: alleen kamers met een actieve cliënt-koppeling vandaag.
 -- Dunne view op mart_kamerbezetting.
 

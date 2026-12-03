@@ -36,12 +36,10 @@ models:
     marts:
       +materialized: table
       +schema: marts
-      actueel:
-        +materialized: view
-        +schema: marts
-      vragenlijst_filters:
-        +materialized: view
-        +schema: marts
+      vragenlijsten:
+        filters:
+          +materialized: view
+          +schema: marts
     rpa:
       +materialized: table
       +schema: rpa
