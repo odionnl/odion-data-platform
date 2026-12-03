@@ -821,6 +821,7 @@ models:
       Alle groepszorg-registraties (niet-verwijderd) verrijkt met cliëntgegevens en groepsgegevens.
       Eén rij per registratie. Geen datumfilter — bevat historische en toekomstige registraties.
       Testcliënten (int_testclienten) zijn uitgesloten.
+      Ook bron voor de fiatteringswerklijst: filter op is_gefiatteerd = 0 en dagen_open niet leeg.
     columns:
       - name: groepszorg_registratie_id
         description: "Unieke identifier van de registratie"
@@ -835,6 +836,12 @@ models:
         description: "Leesbare status: Aanwezig, Afwezig, Aangemaakt of No-show"
       - name: is_gefiatteerd
         description: "1 als de registratie gefiatteerd (goedgekeurd) is"
+      - name: dagen_open
+        description: >
+          Aantal dagen tussen registratiedatum en vandaag, alleen voor niet-gefiatteerde
+          registraties vóór vandaag (anders leeg). Bruikbaar voor ouderdom van de fiatteringsachterstand.
+      - name: aantal_betrokken_medewerkers
+        description: "Aantal medewerkers gekoppeld aan de registratie (groupcare_employee_registrations, M:N)"
       - name: client_id
         description: "Verwijzing naar de cliënt in Ons Administratie"
       - name: clientnummer
@@ -851,8 +858,14 @@ models:
         description: "Minimale capaciteit van de groep"
       - name: max_capaciteit
         description: "Maximale capaciteit van de groep"
+      - name: groep_locatie_id
+        description: "Locatie van de groep (ObjectId in Ons Administratie)"
       - name: groep_locatienaam
         description: "Naam van de locatie waaraan de groep gekoppeld is"
+      - name: team_id
+        description: "Team van de groep (ClusterObjectId in Ons Administratie)"
+      - name: teamnaam
+        description: "Naam van het team"
       - name: aantal_uren
         description: "Duur van de registratie in uren (afgerond)"
       - name: aantal_dagdelen
@@ -1023,41 +1036,6 @@ models:
         description: "1 als de dag binnen een niet-gearchiveerde groepsafwezigheid valt"
       - name: is_verleden
         description: "1 als de datum vandaag of eerder is"
-
-  - name: mart_groepszorg_fiattering
-    description: >
-      Werklijst: niet-gefiatteerde groepszorg-registraties met datum vóór vandaag. Eén rij per
-      registratie. Testcliënten uitgesloten. Medewerkers alleen als telling (M:N-koppeling).
-    columns:
-      - name: groepszorg_registratie_id
-        description: "Unieke identifier van de registratie"
-        tests: [unique, not_null]
-      - name: registratie_datum
-        description: "Datum van de registratie"
-      - name: status
-        description: "Leesbare status: Aanwezig, Afwezig, Aangemaakt of No-show"
-      - name: dagen_open
-        description: "Aantal dagen tussen registratiedatum en vandaag"
-      - name: aantal_betrokken_medewerkers
-        description: "Aantal medewerkers gekoppeld aan de registratie (groupcare_employee_registrations)"
-      - name: client_id
-        description: "Verwijzing naar de cliënt in Ons Administratie"
-      - name: clientnummer
-        description: "Identificatienummer van de cliënt"
-      - name: groepszorg_groep_id
-        description: "Verwijzing naar mart_groepszorg_groepen"
-      - name: groepsnaam
-        description: "Naam van de groep"
-      - name: is_groep_gearchiveerd
-        description: "1 als de groep gearchiveerd is"
-      - name: groep_locatie_id
-        description: "Locatie van de groep (ObjectId in Ons Administratie)"
-      - name: groep_locatienaam
-        description: "Naam van de locatie"
-      - name: team_id
-        description: "Team van de groep"
-      - name: teamnaam
-        description: "Naam van het team"
 
   - name: mart_wachtlijsten
     description: >

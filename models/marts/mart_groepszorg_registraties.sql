@@ -28,9 +28,30 @@ locaties as (
 
 ),
 
+teams as (
+
+    select * from {{ ref('stg_onsdb__teams') }}
+
+),
+
 testclienten as (
 
     select client_id from {{ ref('int_testclienten') }}
+
+),
+
+medewerkers_per_registratie as (
+
+    -- Medewerkers zijn M:N aan registraties gekoppeld; alleen een telling om fan-out
+    -- te voorkomen (en geen medewerkergegevens op rijniveau).
+
+    select
+        groepszorg_registratie_id,
+        count(distinct groepszorg_medewerker_id)    as aantal_betrokken_medewerkers
+
+    from {{ ref('stg_onsdb__groupcare_employee_registrations') }}
+
+    group by groepszorg_registratie_id
 
 ),
 
@@ -47,6 +68,12 @@ definitief as (
         CAST(ROUND(DATEDIFF(minute, r.starttijd, r.eindtijd) / 240.0, 0) AS int) as aantal_dagdelen,
         r.status_omschrijving as status,
         r.is_gefiatteerd,
+        -- Fiatteringsachterstand: alleen gevuld voor niet-gefiatteerde registraties vóór vandaag
+        case
+            when r.is_gefiatteerd = 0 and r.registratie_datum < CAST(GETDATE() AS DATE)
+                then DATEDIFF(day, r.registratie_datum, CAST(GETDATE() AS DATE))
+        end                                 as dagen_open,
+        coalesce(mr.aantal_betrokken_medewerkers, 0) as aantal_betrokken_medewerkers,
 
         -- Cliënt
         c.client_id,
@@ -60,8 +87,11 @@ definitief as (
         g.min_capaciteit,
         g.max_capaciteit,
 
-        -- Locatie van de groep
+        -- Locatie en team van de groep
+        l.locatie_id                         as groep_locatie_id,
         l.locatienaam                        as groep_locatienaam,
+        g.team_id,
+        t.teamnaam,
 
         -- Tijdstempel
         r.aangemaakt_op,
@@ -76,6 +106,10 @@ definitief as (
         on gcl.groepszorg_locatie_id = g.groepszorg_locatie_id
     left join locaties l
         on l.locatie_id = gcl.locatie_id
+    left join teams t
+        on t.team_id = g.team_id
+    left join medewerkers_per_registratie mr
+        on mr.groepszorg_registratie_id = r.groepszorg_registratie_id
 
     where r.client_id not in (select client_id from testclienten)
 
