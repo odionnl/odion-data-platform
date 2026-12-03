@@ -1226,6 +1226,8 @@ models:
         description: "ClusterObjectId in Ons Administratie"
       - name: is_gearchiveerd
         description: "1 als de groep gearchiveerd is"
+      - name: gearchiveerd_na
+        description: "Moment waarna de groep gearchiveerd wordt (expires_after)"
       - name: standaard_starttijd
         description: "Standaard starttijd van de groepsactiviteit"
       - name: standaard_eindtijd
@@ -1302,6 +1304,143 @@ models:
         description: "Verwijzing naar de groepszorg-afspraak (timeline_id) — joint met stg_onsdb__groupcare_registrations.groepszorg_afspraak_id"
       - name: groepszorg_activiteit_id
         description: "Verwijzing naar stg_onsdb__groupcare_activities.groepszorg_activiteit_id"
+
+  - name: stg_onsdb__groupcare_activity_registrations
+    description: >
+      Koppeltabel tussen groepszorg-registraties en groepszorg-activiteiten: de activiteit (uursoort)
+      zoals die op de registratie zelf staat. Een registratie kan meerdere activiteiten hebben.
+    columns:
+      - name: groepszorg_activiteit_registratie_id
+        description: "Unieke identifier van de koppeling (id)"
+        tests: [unique, not_null]
+      - name: groepszorg_activiteit_id
+        description: "Verwijzing naar stg_onsdb__groupcare_activities"
+      - name: groepszorg_registratie_id
+        description: "Verwijzing naar stg_onsdb__groupcare_registrations (ook verwijderde registraties kunnen voorkomen)"
+      - name: is_declarabel
+        description: "1 als de uursoort declarabel is volgens de eenmalige-toeslag-instelling"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging"
+
+  - name: stg_onsdb__groupcare_timelines
+    description: "Groepszorg-afspraken (planning): welke cliënt op welke weekdag in welke groep, met periode en tijden."
+    columns:
+      - name: groepszorg_afspraak_id
+        description: "Unieke identifier van de afspraak (id)"
+        tests: [unique, not_null]
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar stg_onsdb__groupcare_groups"
+      - name: groepszorg_client_id
+        description: "Verwijzing naar stg_onsdb__groupcare_clients (niet de Ons-client-id)"
+      - name: weekdag
+        description: "Weekdag: 0=Zondag, 1=Maandag … 6=Zaterdag"
+      - name: weekdag_omschrijving
+        description: "Leesbare weekdag"
+      - name: herhaling_type
+        description: "0=Niet herhalend, 2=Wekelijks herhalend"
+      - name: herhaling_omschrijving
+        description: "Leesbare omschrijving van herhaling_type"
+      - name: herhaal_iedere_weken
+        description: "Herhaald iedere (x) weken"
+      - name: startdatum
+        description: "Begindatum afspraak"
+      - name: einddatum
+        description: "Einddatum afspraak (nullable)"
+      - name: starttijd
+        description: "Starttijd (alleen tijd)"
+      - name: eindtijd
+        description: "Eindtijd (alleen tijd)"
+      - name: is_gearchiveerd
+        description: "1 als de afspraak gearchiveerd is"
+      - name: kilometers
+        description: "Kilometers"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging"
+
+  - name: stg_onsdb__groupcare_timeline_occurrences
+    description: >
+      Berekende afspraakmomenten: één rij per afspraak per datum. Momentopname — Ons Groepszorg
+      werkt deze automatisch bij of verwijdert ze, dus historische planning kan onvolledig zijn.
+    columns:
+      - name: groepszorg_afspraakmoment_id
+        description: "Unieke identifier van het afspraakmoment (id)"
+        tests: [unique, not_null]
+      - name: afspraak_datum
+        description: "Datum van het afspraakmoment"
+      - name: groepszorg_afspraak_id
+        description: "Verwijzing naar stg_onsdb__groupcare_timelines"
+      - name: groepszorg_client_id
+        description: "Verwijzing naar stg_onsdb__groupcare_clients"
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar stg_onsdb__groupcare_groups"
+      - name: groepszorg_registratie_id
+        description: "Verwijzing naar de registratie bij dit moment (nullable)"
+      - name: is_afwezig_door_client
+        description: "1 als de cliënt afwezig gemeld is"
+      - name: is_afwezig_door_groep
+        description: "1 als de groep niet doorgaat (groepsafwezigheid)"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging"
+
+  - name: stg_onsdb__groupcare_clients
+    description: "Bridge-tabel: koppelt groepszorg-client-ID aan Ons Administratie client-ID."
+    columns:
+      - name: groepszorg_client_id
+        description: "Interne groepszorg-client-ID (id)"
+        tests: [unique, not_null]
+      - name: client_id
+        description: "ObjectId in Ons Administratie — bruikbaar voor joins naar stg_onsdb__clients"
+
+  - name: stg_onsdb__groupcare_unavailabilities
+    description: "Groepsafwezigheid: periodes waarin een groep niet doorgaat."
+    columns:
+      - name: groepszorg_groepsafwezigheid_id
+        description: "Unieke identifier (id)"
+        tests: [unique, not_null]
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar stg_onsdb__groupcare_groups"
+      - name: startdatum
+        description: "Begindatum groepsafwezigheid"
+      - name: einddatum
+        description: "Einddatum groepsafwezigheid"
+      - name: is_gearchiveerd
+        description: "1 als de groepsafwezigheid gearchiveerd is"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging"
+
+  - name: stg_onsdb__groupcare_employees
+    description: "Bridge-tabel: koppelt groepszorg-medewerker-ID aan Ons Administratie medewerker-ID."
+    columns:
+      - name: groepszorg_medewerker_id
+        description: "Interne groepszorg-medewerker-ID (id)"
+        tests: [unique, not_null]
+      - name: medewerker_id
+        description: "ObjectId in Ons Administratie — bruikbaar voor joins naar stg_onsdb__employees"
+
+  - name: stg_onsdb__groupcare_employee_registrations
+    description: "Koppeltabel medewerker ↔ groepszorg-registratie (M:N)."
+    columns:
+      - name: groepszorg_medewerker_registratie_id
+        description: "Unieke identifier van de koppeling (id)"
+        tests: [unique, not_null]
+      - name: groepszorg_medewerker_id
+        description: "Verwijzing naar stg_onsdb__groupcare_employees"
+      - name: groepszorg_registratie_id
+        description: "Verwijzing naar stg_onsdb__groupcare_registrations"
+      - name: is_fiatteur
+        description: "1 als deze medewerker de registratie gefiatteerd heeft"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging"
 
   # -- Ons Agenda --
   - name: stg_onsdb__agenda_events

@@ -28,6 +28,12 @@ locaties as (
 
 ),
 
+testclienten as (
+
+    select client_id from {{ ref('int_testclienten') }}
+
+),
+
 definitief as (
 
     select
@@ -70,6 +76,8 @@ definitief as (
         on gcl.groepszorg_locatie_id = g.groepszorg_locatie_id
     left join locaties l
         on l.locatie_id = gcl.locatie_id
+
+    where r.client_id not in (select client_id from testclienten)
 
 )
 

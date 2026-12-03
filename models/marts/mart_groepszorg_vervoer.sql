@@ -1,4 +1,8 @@
 -- Groepszorg-registraties gefilterd op vervoer-activiteit 'Vervoer ghz cat 0'.
+-- De activiteit wordt via twee routes bepaald:
+--   1. registratie → groupcare_activity_registrations (activiteit op de registratie zelf)
+--   2. registratie → afspraak → groupcare_activity_timelines (geplande activiteit)
+-- Route 1 vangt ook ad-hoc registraties zonder afspraak. Bij beide routes wint 'registratie'.
 -- Eén rij per registratie. Geen datum- of statusfilter in de mart zelf — Power BI
 -- filtert desgewenst verder op registratie_datum / status. Testcliënten
 -- (int_testclienten) zijn uitgesloten.
@@ -27,14 +31,82 @@ activiteiten as (
 
 ),
 
+activiteit_registraties as (
+
+    select * from {{ ref('stg_onsdb__groupcare_activity_registrations') }}
+
+),
+
+vervoer_activiteiten as (
+
+    -- Groepszorg-activiteit-id's die horen bij 'Vervoer ghz cat 0'.
+
+    select
+        ga.groepszorg_activiteit_id,
+        a.activiteit_id,
+        a.identificatienummer                   as activiteit_nummer,
+        a.beschrijving                          as activiteit_beschrijving
+    from gc_activiteiten ga
+    inner join activiteiten a
+        on a.activiteit_id = ga.activiteit_id
+    where a.identificatienummer = 'Vervoer ghz cat 0'
+
+),
+
+vervoer_koppelingen as (
+
+    -- Route 1: activiteit op de registratie zelf.
+    select
+        ar.groepszorg_registratie_id,
+        va.activiteit_id,
+        va.activiteit_nummer,
+        va.activiteit_beschrijving,
+        'registratie'                           as activiteit_bron,
+        1                                       as prioriteit
+    from activiteit_registraties ar
+    inner join vervoer_activiteiten va
+        on va.groepszorg_activiteit_id = ar.groepszorg_activiteit_id
+
+    union all
+
+    -- Route 2: activiteit via de afspraak (M:N koppeltabel).
+    select
+        r.groepszorg_registratie_id,
+        va.activiteit_id,
+        va.activiteit_nummer,
+        va.activiteit_beschrijving,
+        'afspraak'                              as activiteit_bron,
+        2                                       as prioriteit
+    from registraties r
+    inner join timelines t
+        on t.groepszorg_afspraak_id = r.groepszorg_afspraak_id
+    inner join vervoer_activiteiten va
+        on va.groepszorg_activiteit_id = t.groepszorg_activiteit_id
+
+),
+
+vervoer_per_registratie as (
+
+    -- Eén koppeling per registratie; 'registratie' gaat voor 'afspraak'.
+    select *
+    from (
+        select
+            vk.*,
+            row_number() over (
+                partition by vk.groepszorg_registratie_id
+                order by vk.prioriteit, vk.activiteit_id
+            )                                   as rn
+        from vervoer_koppelingen vk
+    ) x
+    where rn = 1
+
+),
+
 vervoer_registraties as (
 
-    -- Alleen registraties waarvan de afspraak gekoppeld is aan 'Vervoer ghz cat 0'.
-    -- INNER JOIN: registraties zonder afspraak-koppeling vallen weg.
-    -- DISTINCT: groupcare_activity_timelines is een M:N koppeltabel; in theorie
-    -- kan een afspraak meerdere keren aan dezelfde activity gekoppeld zijn.
+    -- INNER JOIN op registraties: verwijderde registraties (status 4) vallen weg.
 
-    select distinct
+    select
         r.groepszorg_registratie_id,
         r.client_id,
         r.groepszorg_groep_id,
@@ -46,19 +118,14 @@ vervoer_registraties as (
         r.is_gefiatteerd,
         r.aangemaakt_op,
         r.gewijzigd_op,
-        a.activiteit_id,
-        a.identificatienummer                   as activiteit_nummer,
-        a.beschrijving                          as activiteit_beschrijving
+        v.activiteit_id,
+        v.activiteit_nummer,
+        v.activiteit_beschrijving,
+        v.activiteit_bron
 
-    from registraties r
-    inner join timelines t
-        on t.groepszorg_afspraak_id = r.groepszorg_afspraak_id
-    inner join gc_activiteiten ga
-        on ga.groepszorg_activiteit_id = t.groepszorg_activiteit_id
-    inner join activiteiten a
-        on a.activiteit_id = ga.activiteit_id
-
-    where a.identificatienummer = 'Vervoer ghz cat 0'
+    from vervoer_per_registratie v
+    inner join registraties r
+        on r.groepszorg_registratie_id = v.groepszorg_registratie_id
 
 ),
 
@@ -126,6 +193,7 @@ definitief as (
         v.activiteit_id,
         v.activiteit_nummer,
         v.activiteit_beschrijving,
+        v.activiteit_bron,
 
         -- Cliënt
         c.client_id,

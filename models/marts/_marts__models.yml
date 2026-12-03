@@ -820,6 +820,7 @@ models:
     description: >
       Alle groepszorg-registraties (niet-verwijderd) verrijkt met cliëntgegevens en groepsgegevens.
       Eén rij per registratie. Geen datumfilter — bevat historische en toekomstige registraties.
+      Testcliënten (int_testclienten) zijn uitgesloten.
     columns:
       - name: groepszorg_registratie_id
         description: "Unieke identifier van de registratie"
@@ -840,10 +841,6 @@ models:
         description: "Identificatienummer van de cliënt"
       - name: clientnaam
         description: "Samengestelde naam van de cliënt (roepnaam + voorvoegsel + achternaam)"
-      - name: geboortedatum
-        description: "Geboortedatum van de cliënt"
-      - name: geslacht
-        description: "Geslacht van de cliënt (integer enum)"
       - name: groepszorg_groep_id
         description: "Verwijzing naar de groep"
       - name: groepsnaam
@@ -856,8 +853,10 @@ models:
         description: "Maximale capaciteit van de groep"
       - name: groep_locatienaam
         description: "Naam van de locatie waaraan de groep gekoppeld is"
-      - name: is_intramuraal
-        description: "1 als de locatie intramuraal is"
+      - name: aantal_uren
+        description: "Duur van de registratie in uren (afgerond)"
+      - name: aantal_dagdelen
+        description: "Duur van de registratie in dagdelen van 4 uur (afgerond)"
       - name: aangemaakt_op
         description: "Tijdstip van aanmaken van de registratie"
       - name: gewijzigd_op
@@ -867,6 +866,8 @@ models:
     description: >
       Groepszorg-registraties gefilterd op activiteit 'Vervoer ghz cat 0', verrijkt met
       cliënt-woonadres (actief GBA-adres) en locatie-adres van de groep.
+      De activiteit wordt bepaald via de registratie zelf (groupcare_activity_registrations) én via
+      de afspraak (groupcare_activity_timelines); zie activiteit_bron.
       Eén rij per registratie. Geen datum- of statusfilter — Power BI filtert verder op
       registratie_datum en status. Testcliënten (int_testclienten) zijn uitgesloten.
     columns:
@@ -889,6 +890,14 @@ models:
         description: "Identificatienummer van de activiteit (hier altijd 'Vervoer ghz cat 0')"
       - name: activiteit_beschrijving
         description: "Beschrijving van de activiteit"
+      - name: activiteit_bron
+        description: >
+          Waar de vervoer-activiteit gevonden is: 'registratie' (op de registratie zelf) of
+          'afspraak' (alleen via de geplande afspraak). Bij beide wint 'registratie'.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['registratie', 'afspraak']
       - name: client_id
         description: "Verwijzing naar de cliënt in Ons Administratie"
       - name: clientnummer
@@ -919,6 +928,136 @@ models:
         description: "Tijdstip van aanmaken van de registratie"
       - name: gewijzigd_op
         description: "Tijdstip van laatste wijziging van de registratie"
+
+  - name: mart_groepszorg_groepen
+    description: >
+      Groepszorg-groepen: één rij per groep met locatie, team, capaciteit, weekdagen en het
+      aantal actieve deelnemers vandaag (niet-gearchiveerde afspraken die vandaag lopen,
+      excl. testcliënten). Gearchiveerde groepen zitten erin — filter op is_gearchiveerd.
+    columns:
+      - name: groepszorg_groep_id
+        description: "Unieke identifier van de groep"
+        tests: [unique, not_null]
+      - name: groepsnaam
+        description: "Naam van de groep"
+      - name: is_gearchiveerd
+        description: "1 als de groep gearchiveerd is"
+      - name: gearchiveerd_na
+        description: "Moment waarna de groep gearchiveerd wordt"
+      - name: standaard_starttijd
+        description: "Standaard starttijd"
+      - name: standaard_eindtijd
+        description: "Standaard eindtijd"
+      - name: min_capaciteit
+        description: "Minimale capaciteit"
+      - name: max_capaciteit
+        description: "Maximale capaciteit"
+      - name: aantal_actieve_deelnemers
+        description: "Aantal unieke cliënten met een vandaag lopende, niet-gearchiveerde afspraak in deze groep"
+      - name: is_maandag
+        description: >
+          1 als de groep vandaag minstens één lopende afspraak op maandag heeft (idem is_dinsdag t/m
+          is_zondag). Afgeleid uit groupcare_timelines; de weekdag-vlaggen op groupcare_groups
+          worden bij Odion niet gevuld.
+      - name: aantal_deelnemers_maandag
+        description: "Aantal unieke cliënten met een lopende afspraak op maandag (idem dinsdag t/m zondag)"
+      - name: groep_locatie_id
+        description: "Locatie van de groep (ObjectId in Ons Administratie)"
+      - name: groep_locatienaam
+        description: "Naam van de locatie"
+      - name: groep_postcode
+        description: "Postcode van het locatie-adres"
+      - name: groep_plaatsnaam
+        description: "Plaatsnaam van het locatie-adres"
+      - name: team_id
+        description: "Team van de groep (ClusterObjectId in Ons Administratie)"
+      - name: teamnaam
+        description: "Naam van het team"
+
+  - name: mart_groepszorg_bezetting
+    description: >
+      Bezetting per groep per dag: gepland (afspraakmomenten) naast gerealiseerd (registraties per
+      status) en capaciteit. Alleen tellingen, geen cliëntgegevens. Testcliënten uitgesloten.
+      Let op: afspraakmomenten (groupcare_timeline_occurrences) zijn een momentopname die Ons
+      Groepszorg bijwerkt of verwijdert — geplande aantallen in het verleden kunnen onvolledig zijn.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - groepszorg_groep_id
+              - datum
+    columns:
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar mart_groepszorg_groepen"
+        tests: [not_null]
+      - name: datum
+        description: "Dag"
+        tests: [not_null]
+      - name: groepsnaam
+        description: "Naam van de groep"
+      - name: max_capaciteit
+        description: "Maximale capaciteit van de groep"
+      - name: aantal_gepland
+        description: "Aantal afspraakmomenten (geplande deelnemers)"
+      - name: aantal_afwezig_gemeld_client
+        description: "Aantal geplande momenten waarvoor de cliënt afwezig gemeld is"
+      - name: aantal_afwezig_gemeld_groep
+        description: "Aantal geplande momenten afwezig door groepsafwezigheid"
+      - name: aantal_registraties
+        description: "Aantal (niet-verwijderde) registraties"
+      - name: aantal_aanwezig
+        description: "Registraties met status Aanwezig"
+      - name: aantal_afwezig
+        description: "Registraties met status Afwezig"
+      - name: aantal_aangemaakt
+        description: "Registraties met status Aangemaakt (nog niet afgehandeld)"
+      - name: aantal_no_show
+        description: "Registraties met status No-show"
+      - name: aantal_ongepland_geregistreerd
+        description: "Registraties zonder onderliggende afspraak (ad-hoc)"
+      - name: aantal_gefiatteerd
+        description: "Gefiatteerde registraties"
+      - name: bezettingsgraad
+        description: "aantal_aanwezig / max_capaciteit (leeg als max_capaciteit 0 of leeg is)"
+      - name: is_groep_gesloten
+        description: "1 als de dag binnen een niet-gearchiveerde groepsafwezigheid valt"
+      - name: is_verleden
+        description: "1 als de datum vandaag of eerder is"
+
+  - name: mart_groepszorg_fiattering
+    description: >
+      Werklijst: niet-gefiatteerde groepszorg-registraties met datum vóór vandaag. Eén rij per
+      registratie. Testcliënten uitgesloten. Medewerkers alleen als telling (M:N-koppeling).
+    columns:
+      - name: groepszorg_registratie_id
+        description: "Unieke identifier van de registratie"
+        tests: [unique, not_null]
+      - name: registratie_datum
+        description: "Datum van de registratie"
+      - name: status
+        description: "Leesbare status: Aanwezig, Afwezig, Aangemaakt of No-show"
+      - name: dagen_open
+        description: "Aantal dagen tussen registratiedatum en vandaag"
+      - name: aantal_betrokken_medewerkers
+        description: "Aantal medewerkers gekoppeld aan de registratie (groupcare_employee_registrations)"
+      - name: client_id
+        description: "Verwijzing naar de cliënt in Ons Administratie"
+      - name: clientnummer
+        description: "Identificatienummer van de cliënt"
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar mart_groepszorg_groepen"
+      - name: groepsnaam
+        description: "Naam van de groep"
+      - name: is_groep_gearchiveerd
+        description: "1 als de groep gearchiveerd is"
+      - name: groep_locatie_id
+        description: "Locatie van de groep (ObjectId in Ons Administratie)"
+      - name: groep_locatienaam
+        description: "Naam van de locatie"
+      - name: team_id
+        description: "Team van de groep"
+      - name: teamnaam
+        description: "Naam van het team"
 
   - name: mart_wachtlijsten
     description: >
