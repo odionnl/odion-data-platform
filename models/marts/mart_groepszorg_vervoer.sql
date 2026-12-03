@@ -1,168 +1,56 @@
--- Groepszorg-registraties gefilterd op vervoer-activiteit 'Vervoer ghz cat 0'.
--- De activiteit wordt via twee routes bepaald:
---   1. registratie → groupcare_activity_registrations (activiteit op de registratie zelf)
---   2. registratie → afspraak → groupcare_activity_timelines (geplande activiteit)
--- Route 1 vangt ook ad-hoc registraties zonder afspraak. Bij beide routes wint 'registratie'.
--- Eén rij per registratie. Geen datum- of statusfilter in de mart zelf — Power BI
--- filtert desgewenst verder op registratie_datum / status. Testcliënten
--- (int_testclienten) zijn uitgesloten.
+-- Groepszorg-registraties met vervoer-activiteit 'Vervoer ghz cat 0', verrijkt met
+-- woonadres van de cliënt en adres van de groepslocatie. Eén rij per registratie.
+--
+-- Bouwt op mart_groepszorg_registraties: testcliënten en verwijderde registraties
+-- (status 4) zijn daar al uitgesloten. Geen datum- of statusfilter — Power BI filtert verder.
+--
+-- Vervoer wordt op twee plekken gezocht:
+--   1. op de registratie zelf (groupcare_activity_registrations) — ook ad-hoc registraties
+--   2. op de afspraak waaruit de registratie komt (groupcare_activity_timelines)
+-- activiteit_bron zegt waar het gevonden is; bij beide wint 'registratie'.
 
 with registraties as (
 
-    select * from {{ ref('stg_onsdb__groupcare_registrations') }}
-
-),
-
-timelines as (
-
-    select * from {{ ref('stg_onsdb__groupcare_activity_timelines') }}
-
-),
-
-gc_activiteiten as (
-
-    select * from {{ ref('stg_onsdb__groupcare_activities') }}
-
-),
-
-activiteiten as (
-
-    select * from {{ ref('stg_onsdb__activities') }}
-
-),
-
-activiteit_registraties as (
-
-    select * from {{ ref('stg_onsdb__groupcare_activity_registrations') }}
+    select * from {{ ref('mart_groepszorg_registraties') }}
 
 ),
 
 vervoer_activiteiten as (
 
-    -- Groepszorg-activiteit-id's die horen bij 'Vervoer ghz cat 0'.
-
-    select
-        ga.groepszorg_activiteit_id,
-        a.activiteit_id,
-        a.identificatienummer                   as activiteit_nummer,
-        a.beschrijving                          as activiteit_beschrijving
-    from gc_activiteiten ga
-    inner join activiteiten a
+    select ga.groepszorg_activiteit_id
+    from {{ ref('stg_onsdb__groupcare_activities') }} ga
+    inner join {{ ref('stg_onsdb__activities') }} a
         on a.activiteit_id = ga.activiteit_id
     where a.identificatienummer = 'Vervoer ghz cat 0'
 
 ),
 
-vervoer_koppelingen as (
+via_registratie as (
 
-    -- Route 1: activiteit op de registratie zelf.
-    select
-        ar.groepszorg_registratie_id,
-        va.activiteit_id,
-        va.activiteit_nummer,
-        va.activiteit_beschrijving,
-        'registratie'                           as activiteit_bron,
-        1                                       as prioriteit
-    from activiteit_registraties ar
-    inner join vervoer_activiteiten va
-        on va.groepszorg_activiteit_id = ar.groepszorg_activiteit_id
-
-    union all
-
-    -- Route 2: activiteit via de afspraak (M:N koppeltabel).
-    select
-        r.groepszorg_registratie_id,
-        va.activiteit_id,
-        va.activiteit_nummer,
-        va.activiteit_beschrijving,
-        'afspraak'                              as activiteit_bron,
-        2                                       as prioriteit
-    from registraties r
-    inner join timelines t
-        on t.groepszorg_afspraak_id = r.groepszorg_afspraak_id
-    inner join vervoer_activiteiten va
-        on va.groepszorg_activiteit_id = t.groepszorg_activiteit_id
+    select distinct groepszorg_registratie_id
+    from {{ ref('stg_onsdb__groupcare_activity_registrations') }}
+    where groepszorg_activiteit_id in (select groepszorg_activiteit_id from vervoer_activiteiten)
 
 ),
 
-vervoer_per_registratie as (
+via_afspraak as (
 
-    -- Eén koppeling per registratie; 'registratie' gaat voor 'afspraak'.
-    select *
-    from (
-        select
-            vk.*,
-            row_number() over (
-                partition by vk.groepszorg_registratie_id
-                order by vk.prioriteit, vk.activiteit_id
-            )                                   as rn
-        from vervoer_koppelingen vk
-    ) x
-    where rn = 1
-
-),
-
-vervoer_registraties as (
-
-    -- INNER JOIN op registraties: verwijderde registraties (status 4) vallen weg.
-
-    select
-        r.groepszorg_registratie_id,
-        r.client_id,
-        r.groepszorg_groep_id,
-        r.groepszorg_afspraak_id,
-        r.registratie_datum,
-        r.starttijd,
-        r.eindtijd,
-        r.status,
-        r.status_omschrijving,
-        r.is_gefiatteerd,
-        r.aangemaakt_op,
-        r.gewijzigd_op,
-        v.activiteit_id,
-        v.activiteit_nummer,
-        v.activiteit_beschrijving,
-        v.activiteit_bron
-
-    from vervoer_per_registratie v
-    inner join registraties r
-        on r.groepszorg_registratie_id = v.groepszorg_registratie_id
-
-),
-
-testclienten as (
-
-    select client_id from {{ ref('int_testclienten') }}
-
-),
-
-clienten as (
-
-    select * from {{ ref('stg_onsdb__clients') }}
+    -- DISTINCT: activity_timelines is een M:N koppeltabel.
+    select distinct groepszorg_afspraak_id
+    from {{ ref('stg_onsdb__groupcare_activity_timelines') }}
+    where groepszorg_activiteit_id in (select groepszorg_activiteit_id from vervoer_activiteiten)
 
 ),
 
 woonadressen as (
 
     -- Actief GBA-adres per cliënt. Bij meerdere actieve GBA-adressen (zou niet
-    -- mogen voorkomen) verschijnt de cliënt meerdere keren in de mart.
+    -- mogen voorkomen) verschijnt de registratie meerdere keren; de unique-test vangt dat.
 
     select *
     from {{ ref('int_clienten_met_adressen') }}
     where einddatum is null
       and adrestype like 'GBA%'
-
-),
-
-groepen as (
-
-    select * from {{ ref('stg_onsdb__groupcare_groups') }}
-
-),
-
-gc_locaties as (
-
-    select * from {{ ref('stg_onsdb__groupcare_locations') }}
 
 ),
 
@@ -183,59 +71,56 @@ definitief as (
     select
 
         -- Registratie
-        v.groepszorg_registratie_id,
-        v.registratie_datum,
-        v.starttijd,
-        v.eindtijd,
-        v.status_omschrijving as status,
-        v.is_gefiatteerd,
-        v.groepszorg_afspraak_id,
-        case when v.groepszorg_afspraak_id is null then 1 else 0 end    as is_ad_hoc,
-
-        -- Activiteit
-        v.activiteit_id,
-        v.activiteit_nummer,
-        v.activiteit_beschrijving,
-        v.activiteit_bron,
+        r.groepszorg_registratie_id,
+        r.registratie_datum,
+        r.starttijd,
+        r.eindtijd,
+        r.status,
+        r.is_gefiatteerd,
+        r.groepszorg_afspraak_id,
+        r.is_ad_hoc,
+        case
+            when vr.groepszorg_registratie_id is not null then 'registratie'
+            else 'afspraak'
+        end                                     as activiteit_bron,
 
         -- Cliënt
-        c.client_id,
-        c.clientnummer,
-        c.clientnaam,
+        r.client_id,
+        r.clientnummer,
+        r.clientnaam,
         w.adres_volledig                        as woonadres,
         w.postcode                              as woonadres_postcode,
         w.plaatsnaam                            as woonadres_plaatsnaam,
 
         -- Groep
-        g.groepszorg_groep_id,
-        g.groepsnaam,
-        g.is_gearchiveerd                       as is_groep_gearchiveerd,
+        r.groepszorg_groep_id,
+        r.groepsnaam,
+        r.is_groep_gearchiveerd,
 
         -- Locatie van de groep
-        loc.locatie_id                          as groep_locatie_id,
-        loc.locatienaam                         as groep_locatienaam,
+        r.groep_locatie_id,
+        r.groep_locatienaam,
         adr.postcode                            as groep_postcode,
         adr.plaatsnaam                          as groep_plaatsnaam,
 
         -- Tijdstempel
-        v.aangemaakt_op,
-        v.gewijzigd_op
+        r.aangemaakt_op,
+        r.gewijzigd_op
 
-    from vervoer_registraties v
-    left join clienten c
-        on c.client_id = v.client_id
+    from registraties r
+    left join via_registratie vr
+        on vr.groepszorg_registratie_id = r.groepszorg_registratie_id
+    left join via_afspraak va
+        on va.groepszorg_afspraak_id = r.groepszorg_afspraak_id
     left join woonadressen w
-        on w.client_id = v.client_id
-    left join groepen g
-        on g.groepszorg_groep_id = v.groepszorg_groep_id
-    left join gc_locaties gcl
-        on gcl.groepszorg_locatie_id = g.groepszorg_locatie_id
+        on w.client_id = r.client_id
     left join locaties loc
-        on loc.locatie_id = gcl.locatie_id
+        on loc.locatie_id = r.groep_locatie_id
     left join adressen adr
         on adr.adres_id = loc.adres_id
 
-    where v.client_id not in (select client_id from testclienten)
+    where vr.groepszorg_registratie_id is not null
+       or va.groepszorg_afspraak_id is not null
 
 )
 

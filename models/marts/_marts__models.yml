@@ -886,7 +886,8 @@ models:
       De activiteit wordt bepaald via de registratie zelf (groupcare_activity_registrations) én via
       de afspraak (groupcare_activity_timelines); zie activiteit_bron.
       Eén rij per registratie. Geen datum- of statusfilter — Power BI filtert verder op
-      registratie_datum en status. Testcliënten (int_testclienten) zijn uitgesloten.
+      registratie_datum en status. Bouwt op mart_groepszorg_registraties, dus testcliënten
+      en verwijderde registraties zijn uitgesloten.
     columns:
       - name: groepszorg_registratie_id
         description: "Unieke identifier van de registratie"
@@ -905,12 +906,6 @@ models:
         description: "Afspraak (groupcare_timelines) waaruit de registratie gemaakt is; leeg bij een ad-hoc registratie"
       - name: is_ad_hoc
         description: "1 als de registratie niet uit een afspraak komt (groepszorg_afspraak_id leeg), anders 0"
-      - name: activiteit_id
-        description: "ObjectId van de activiteit in Ons Administratie"
-      - name: activiteit_nummer
-        description: "Identificatienummer van de activiteit (hier altijd 'Vervoer ghz cat 0')"
-      - name: activiteit_beschrijving
-        description: "Beschrijving van de activiteit"
       - name: activiteit_bron
         description: >
           Waar de vervoer-activiteit gevonden is: 'registratie' (op de registratie zelf) of
