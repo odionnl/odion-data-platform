@@ -68,6 +68,8 @@ definitief as (
         CAST(ROUND(DATEDIFF(minute, r.starttijd, r.eindtijd) / 240.0, 0) AS int) as aantal_dagdelen,
         r.status_omschrijving as status,
         r.is_gefiatteerd,
+        r.groepszorg_afspraak_id,
+        case when r.groepszorg_afspraak_id is null then 1 else 0 end    as is_ad_hoc,
         -- Fiatteringsachterstand: alleen gevuld voor niet-gefiatteerde registraties vóór vandaag
         case
             when r.is_gefiatteerd = 0 and r.registratie_datum < CAST(GETDATE() AS DATE)

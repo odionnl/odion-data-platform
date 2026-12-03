@@ -836,6 +836,10 @@ models:
         description: "Leesbare status: Aanwezig, Afwezig, Aangemaakt of No-show"
       - name: is_gefiatteerd
         description: "1 als de registratie gefiatteerd (goedgekeurd) is"
+      - name: groepszorg_afspraak_id
+        description: "Afspraak (groupcare_timelines) waaruit de registratie gemaakt is; leeg bij een ad-hoc registratie"
+      - name: is_ad_hoc
+        description: "1 als de registratie niet uit een afspraak komt (groepszorg_afspraak_id leeg), anders 0"
       - name: dagen_open
         description: >
           Aantal dagen tussen registratiedatum en vandaag, alleen voor niet-gefiatteerde
@@ -897,6 +901,10 @@ models:
         description: "Leesbare status: Aanwezig, Afwezig, Aangemaakt of No-show"
       - name: is_gefiatteerd
         description: "1 als de registratie gefiatteerd (goedgekeurd) is"
+      - name: groepszorg_afspraak_id
+        description: "Afspraak (groupcare_timelines) waaruit de registratie gemaakt is; leeg bij een ad-hoc registratie"
+      - name: is_ad_hoc
+        description: "1 als de registratie niet uit een afspraak komt (groepszorg_afspraak_id leeg), anders 0"
       - name: activiteit_id
         description: "ObjectId van de activiteit in Ons Administratie"
       - name: activiteit_nummer

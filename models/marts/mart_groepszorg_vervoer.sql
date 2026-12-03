@@ -110,6 +110,7 @@ vervoer_registraties as (
         r.groepszorg_registratie_id,
         r.client_id,
         r.groepszorg_groep_id,
+        r.groepszorg_afspraak_id,
         r.registratie_datum,
         r.starttijd,
         r.eindtijd,
@@ -188,6 +189,8 @@ definitief as (
         v.eindtijd,
         v.status_omschrijving as status,
         v.is_gefiatteerd,
+        v.groepszorg_afspraak_id,
+        case when v.groepszorg_afspraak_id is null then 1 else 0 end    as is_ad_hoc,
 
         -- Activiteit
         v.activiteit_id,
