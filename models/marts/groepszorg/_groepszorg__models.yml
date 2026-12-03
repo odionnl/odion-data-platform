@@ -2,6 +2,7 @@ version: 2
 
 # Groepszorg (Ons Groepszorg, bron groupcare_*):
 #   mart_groepszorg_groepen       (dimensie, 1 rij per groep)
+#   mart_groepszorg_afspraken     (1 rij per afspraak = vaste planning cliënt × groep × weekdag)
 #   mart_groepszorg_registraties  (feit, 1 rij per registratie, all-time)
 #     └─ mart_groepszorg_vervoer  (registraties met vervoer + adressen)
 #   mart_groepszorg_bezetting     (feit, 1 rij per groep per dag: gepland vs. gerealiseerd)
@@ -171,6 +172,65 @@ models:
         description: "Team van de groep (ClusterObjectId in Ons Administratie)"
       - name: teamnaam
         description: "Naam van het team"
+
+  - name: mart_groepszorg_afspraken
+    description: >
+      Groepszorg-afspraken (vaste planning): één rij per afspraak — welke cliënt op welke weekdag
+      in welke groep, met periode, tijden en of er vervoer op staat. All-time; filter op is_actief
+      voor de lopende planning. Testcliënten uitgesloten.
+    columns:
+      - name: groepszorg_afspraak_id
+        description: "Unieke identifier van de afspraak; joint met mart_groepszorg_registraties.groepszorg_afspraak_id"
+        tests: [unique, not_null]
+      - name: weekdag
+        description: "Weekdag: 0=Zondag, 1=Maandag … 6=Zaterdag"
+      - name: weekdag_omschrijving
+        description: "Leesbare weekdag"
+      - name: herhaling_omschrijving
+        description: "Niet herhalend of Wekelijks herhalend"
+      - name: herhaal_iedere_weken
+        description: "Herhaald iedere (x) weken"
+      - name: startdatum
+        description: "Begindatum afspraak"
+      - name: einddatum
+        description: "Einddatum afspraak (leeg = doorlopend)"
+      - name: starttijd
+        description: "Starttijd"
+      - name: eindtijd
+        description: "Eindtijd"
+      - name: kilometers
+        description: "Kilometers (zoals vastgelegd op de afspraak)"
+      - name: is_gearchiveerd
+        description: "1 als de afspraak gearchiveerd is"
+      - name: is_actief
+        description: "1 als de afspraak vandaag loopt: niet gearchiveerd, gestart en niet beëindigd"
+      - name: is_vervoer
+        description: >
+          1 als 'Vervoer ghz cat 0' nu op de afspraak staat (groupcare_activity_timelines).
+          Geen historie: geschikt voor planning vooruit, niet voor vervoer in het verleden
+          (gebruik daarvoor mart_groepszorg_vervoer).
+      - name: client_id
+        description: "Verwijzing naar de cliënt in Ons Administratie"
+      - name: clientnummer
+        description: "Identificatienummer van de cliënt"
+      - name: groepszorg_groep_id
+        description: "Verwijzing naar mart_groepszorg_groepen"
+      - name: groepsnaam
+        description: "Naam van de groep"
+      - name: is_groep_gearchiveerd
+        description: "1 als de groep gearchiveerd is"
+      - name: groep_locatie_id
+        description: "Locatie van de groep (ObjectId in Ons Administratie)"
+      - name: groep_locatienaam
+        description: "Naam van de locatie"
+      - name: team_id
+        description: "Team van de groep"
+      - name: teamnaam
+        description: "Naam van het team"
+      - name: aangemaakt_op
+        description: "Tijdstip van aanmaken"
+      - name: gewijzigd_op
+        description: "Tijdstip van laatste wijziging"
 
   - name: mart_groepszorg_bezetting
     description: >
