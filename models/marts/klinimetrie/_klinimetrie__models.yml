@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: mart_bem_vg_lijsten
+    description: >
+      BEM-VG-lijsten uit Ons Klinimetrie (openEHR-template bem_vg_report): de uitkomst
+      van het medicijngesprek per afgeronde lijst. Alleen status C (afgerond), op basis van
+      de nieuwste versie van elke lijst; testcliënten uitgesloten. Bevat geen vrije tekst.
+      All-time. Grain: één rij per lijst_id.
+    columns:
+      - name: lijst_id
+        description: "Unieke identifier van de lijst (openEHR-compositie)"
+        tests: [unique, not_null]
+      - name: client_id
+        description: "Verwijzing naar de cliënt (via onsehrdb_persons)"
+        tests: [not_null]
+      - name: afnamedatum
+        description: "Datum van afname (firstEventTime, anders aanmaakmoment van de lijst)"
+        tests: [not_null]
+      - name: categorie_code
+        description: "Archetypecode van de BEM-VG-categorie (at72.1 t/m at76.1)"
+      - name: categorie_nummer
+        description: >
+          BEM-VG-categorie 1 t/m 5: 1 = cliënt bestelt en gebruikt zelf, ...,
+          5 = begeleider bestelt, biedt hulp en ziet toe op inname.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+      - name: categorie
+        description: "Omschrijving van de BEM-VG-categorie"
+      - name: medicijnrol
+        description: "Cliënt maakt gebruik van medicijnrol: Ja, Nee of Onbekend"
+      - name: datum_communicatie_arts
+        description: "Datum waarop de afspraken zijn gecommuniceerd met de (huis)arts. NULL als niet vastgelegd."
+      - name: datum_communicatie_apotheek
+        description: "Datum waarop de afspraken zijn gecommuniceerd met de apotheek. NULL als niet vastgelegd."
+      - name: datum_opname_ondersteuningsplan
+        description: "Datum waarop de afspraken zijn opgenomen in het ondersteuningsplan. NULL als niet vastgelegd."
+      - name: aangemaakt_op
+        description: "Moment van aanmaken van de lijst"
+      - name: gewijzigd_op
+        description: "Moment van laatste wijziging van de lijst"
+      - name: volgnummer_client
+        description: "Volgnummer van de lijst binnen de cliënt (1 = eerste afname)"
+      - name: is_laatste_lijst
+        description: "1 als dit de meest recente afgeronde lijst van de cliënt is, anders 0"
