@@ -1607,3 +1607,42 @@ models:
         tests: [unique, not_null]
       - name: groepszorg_groep_id
         description: "Verwijzing naar stg_onsdb__groupcare_groups"
+
+  # -- Ons EHR (openEHR) --
+  - name: stg_onsdb__onsehrdb_versioned_compositions
+    description: "openEHR-composities (ingevulde lijsten/metingen), zonder inhoud. Verwijderen gaat via status D."
+    columns:
+      - name: compositie_id
+        tests: [unique, not_null]
+      - name: ehr_id
+        description: "Verwijzing naar het dossier (stg_onsdb__onsehrdb_persons.ehr_id)"
+      - name: laatste_versie_id
+        description: "Compositieversie met de actuele inhoud"
+      - name: status
+        description: "Status nieuwste versie: C complete, I incomplete, D deleted, A abandoned, T inactive"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['C', 'I', 'D', 'A', 'T']
+
+  - name: stg_onsdb__onsehrdb_persons
+    description: "openEHR-personen; alleen koppelvelden (geen namen/BSN). client_id alleen voor patiënten uit Administratie."
+    columns:
+      - name: ehr_persoon_id
+        tests: [unique, not_null]
+      - name: ehr_id
+        description: "Verwijzing naar het dossier"
+      - name: client_id
+        description: "Verwijzing naar stg_onsdb__clients (alleen persoon_type = patient)"
+
+  - name: stg_onsdb__onsehrdb_bem_vg_afspraken
+    description: >
+      BEM-VG (Klinimetrie): categorie, medicijnrol en actiedatums uit het Afsprakenformulier,
+      per compositieversie. Vrije-tekstvelden worden bewust niet uitgelezen.
+    columns:
+      - name: compositieversie_id
+        tests: [unique, not_null]
+      - name: compositie_id
+        description: "Verwijzing naar stg_onsdb__onsehrdb_versioned_compositions"
+      - name: categorie_code
+        description: "at72.1 t/m at76.1 = categorie 1 t/m 5"

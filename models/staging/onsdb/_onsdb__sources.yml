@@ -512,3 +512,29 @@ sources:
         columns:
           - name: objectId
             tests: [unique, not_null]
+
+      # -- Ons EHR (openEHR) --
+      # PK heet hier `id` (niet `objectId`). Inhoud van composities staat als JSON in rmObject.
+      - name: onsehrdb_archetype_versions
+        description: "openEHR: versies van archetypes en templates (o.a. Klinimetrie-lijsten)."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: onsehrdb_versioned_compositions
+        description: "openEHR: composities (één ingevulde lijst/meting), met verwijzing naar dossier en nieuwste versie."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: onsehrdb_composition_versions
+        description: "openEHR: versies van composities; inhoud als JSON in rmObject."
+        columns:
+          - name: id
+            tests: [unique, not_null]
+
+      - name: onsehrdb_persons
+        description: "openEHR: personen per dossier (ehrId). Bevat ook BSN en namen; staging neemt alleen koppelvelden mee."
+        columns:
+          - name: id
+            tests: [unique, not_null]
