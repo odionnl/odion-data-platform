@@ -76,6 +76,46 @@ tellingen terug; die kun je veilig delen (ook met Claude).
   echte herhaalde afnames (of dubbel ingevoerd); `is_laatste_lijst` helpt bij de keuze.
 - **Kolom `type`** in `onsehrdb_persons` schrijf je in T-SQL als `[type]`.
 
+## Uitbreiden: van één lijst naar meerdere
+
+**Huidige opzet (één model per lijst).** Elke lijst heeft een eigen staging-model met één
+`max(case when node_code = ... )`-regel per veld, en een eigen mart. Een veld toevoegen is één regel
+in staging plus een kolom in de mart, bijvoorbeeld:
+
+```sql
+max(case when json_value(veld, '$.archetype_node_id') = 'id23'
+         then try_cast(json_value(veld, '$.value.magnitude') as decimal(9,2)) end) as totaalscore,
+```
+
+Dat werkt prima zolang het om één of enkele lijsten gaat, en levert brede tabellen op die in Power BI
+makkelijk te gebruiken zijn.
+
+**Bij de tweede lijst: overstappen op een generiek model.** Zodra er een tweede klinimetrielijst bij
+komt, is het verstandig de JSON-logica niet te kopiëren maar te generaliseren:
+
+1. **`stg_onsdb__onsehrdb_klinimetrie_elementen`** — één rij per ingevuld veld, voor alle
+   Klinimetrie-templates (lang formaat):
+
+   | compositieversie_id | template | node_code | antwoord_code | antwoord_label | getal | datum |
+   |---|---|---|---|---|---|---|
+
+   Lees per element alleen gestructureerde waarden uit (zie de tabel met datatypes hierboven):
+   `defining_code.code_string` + label, `magnitude`, ordinal-waarde en datums. **Nooit `$.value.value` van
+   `DV_TEXT`-velden**, zodat vrije tekst er per constructie buiten blijft. De recursieve opzet van stap 4 in
+   `ssms/klinimetrie_verkennen.sql` is een goed startpunt (alle elementen ongeacht diepte of positie).
+2. **Seed `klinimetrie_velden.csv`** — per template en node-code een leesbare veldnaam
+   (bv. `bem_vg_report, id77.1, bem_vg_categorie`). Alleen velden in de seed worden doorgezet; zo blijft
+   het een bewuste keuze (dataminimalisatie) welke velden ontsloten worden.
+3. **Marts per lijst** als filter + pivot op het generieke model (of een lange mart, vergelijkbaar met
+   `mart_vragenlijst_antwoorden`). `mart_bem_vg_lijsten` wordt dan een van die afgeleide marts, met
+   dezelfde kolommen als nu, zodat Power BI-rapporten blijven werken.
+
+Een nieuwe lijst toevoegen is daarna: verkennen (stap 0–5), regels aan de seed toevoegen, en eventueel
+een mart. Geen nieuwe JSON-SQL meer.
+
+Waarom niet nu al: met één lijst weet je nog niet welke vorm het generieke model moet hebben
+(welke datatypes, geneste clusters, herhalende onderdelen). Met twee echte voorbeelden wel.
+
 ## AVG
 
 Klinimetrie bevat bijzondere persoonsgegevens. Daarom:
