@@ -5,6 +5,9 @@ version: 2
 #     └─ mart_agenda_afspraak_momenten  (feit, 1 rij per afspraak per datum, venster −2 jaar t/m +3 maanden)
 #          └─ mart_agenda_deelnames      (feit, 1 rij per moment × genodigde)
 # Afspraken met een testcliënt als genodigde zijn in alle drie uitgesloten.
+# Diezelfde afspraken staan (en alleen die) in de tegenhangers met suffix _testclienten,
+# met dezelfde kolommen: mart_agenda_afspraken_testclienten → _afspraak_momenten_testclienten → _deelnames_testclienten.
+# Splitsing via int_agenda_afspraken_testclienten.
 
 models:
   - name: mart_agenda_afspraken
@@ -192,3 +195,68 @@ models:
         description: "Omschrijving van de uursoort"
       - name: zorglegitimatie_id
         description: "Gekoppelde zorglegitimatie (→ mart_zorglegitimaties)"
+
+  # Testcliënt-tegenhangers: zelfde kolommen als de basismodellen hierboven (zie daar voor kolombeschrijvingen).
+  - name: mart_agenda_afspraken_testclienten
+    description: >
+      Tegenhanger van mart_agenda_afspraken met alleen afspraken waarbij minstens één testcliënt is uitgenodigd.
+      Zelfde kolommen en logica (int_agenda_afspraken). Bedoeld om rapportages te testen.
+      Let op: andere genodigden van deze afspraken (medewerkers, eventueel echte cliënten) zijn wél echt.
+    columns:
+      - name: afspraak_id
+        description: "Ons Agenda-afspraak (objectId van agenda_events)"
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_agenda_afspraken_testclienten')
+                field: afspraak_id
+
+  - name: mart_agenda_afspraak_momenten_testclienten
+    description: >
+      Tegenhanger van mart_agenda_afspraak_momenten voor afspraken met een testcliënt.
+      Venster: 2 jaar terug t/m 3 maanden vooruit. Kenmerken in mart_agenda_afspraken_testclienten (join op afspraak_id).
+    columns:
+      - name: afspraak_moment_id
+        description: "Sleutel: <afspraak_id>-<yyyymmdd>"
+        tests: [unique, not_null]
+      - name: afspraak_id
+        description: "Verwijzing naar mart_agenda_afspraken_testclienten"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_agenda_afspraken_testclienten')
+                field: afspraak_id
+      - name: datum
+        description: "Datum van het afspraakmoment"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_datums')
+                field: datum
+
+  - name: mart_agenda_deelnames_testclienten
+    description: >
+      Tegenhanger van mart_agenda_deelnames voor afspraken met een testcliënt: één rij per afspraakmoment × uitnodiging.
+      Bevat alle genodigden van deze afspraken (dus ook echte medewerkers). Geen namen, alleen ID's.
+    columns:
+      - name: deelname_id
+        description: "Sleutel: <uitnodiging_id>-<yyyymmdd>"
+        tests: [unique, not_null]
+      - name: afspraak_moment_id
+        description: "Verwijzing naar mart_agenda_afspraak_momenten_testclienten"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_agenda_afspraak_momenten_testclienten')
+                field: afspraak_moment_id
+      - name: genodigde_type
+        description: "Medewerker, Cliënt, Locatie, Team of Groep"
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Medewerker', 'Cliënt', 'Locatie', 'Team', 'Groep']

@@ -45,6 +45,26 @@ models:
       - name: zorglegitimatie_id
         description: "Gekoppelde zorglegitimatie (care_order) in Ons Administratie"
 
+  - name: int_agenda_afspraken
+    description: >
+      Ons Agenda-afspraken op reeksniveau: één rij per afspraak (eenmalig of herhalende reeks), all-time,
+      inclusief afspraken met testcliënten. Basis voor mart_agenda_afspraken (zonder testcliënten) en
+      mart_agenda_afspraken_testclienten (alleen testcliënten); kolommen zijn daar gedocumenteerd.
+      AVG: titel is leeg bij privé-afspraken, de opmerking is niet opgenomen, geen namen.
+    columns:
+      - name: afspraak_id
+        description: "Ons Agenda-afspraak (objectId van agenda_events)"
+        tests: [unique, not_null]
+
+  - name: int_agenda_afspraken_testclienten
+    description: >
+      Afspraken waarbij minstens één testcliënt (int_testclienten) is uitgenodigd. Centrale definitie
+      voor de splitsing tussen mart_agenda_* en mart_agenda_*_testclienten. Eén rij per afspraak.
+    columns:
+      - name: afspraak_id
+        description: "Verwijzing naar int_agenda_afspraken"
+        tests: [unique, not_null]
+
   - name: int_agenda_afspraak_momenten
     description: >
       Ons Agenda-afspraken uitgevouwen tot losse momenten: één rij per afspraak per datum.
