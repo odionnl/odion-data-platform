@@ -29,6 +29,10 @@ models:
         description: "Naam van de locatie waar de medewerker dienst had"
         tests: [not_null]
 
+  # Checks voor de verantwoording feitelijk geleverde zorg (int_check_<datapunt>).
+  # Vaste vorm: één rij per client uit int_clienten_in_zorg_actueel, met de kolommen
+  # client_id en <datapunt> (1 = behaald, 0 = niet behaald, NULL = niet van toepassing).
+  # Elke check staat ook in macros/feitelijk_geleverde_zorg.sql; de marts worden daaruit opgebouwd.
   - name: int_check_actueel_zorgplan
     description: "Check of client een actief zorgplan heeft op vandaag (GETDATE())."
     columns:
@@ -69,3 +73,18 @@ models:
         tests: [unique, not_null]
       - name: zorgdossier_bekeken
         description: "1 als zorgdossier is bekeken door relevant zorgpersoneel, anders 0"
+
+  - name: int_check_groepszorg_geregistreerd
+    description: >
+      Check of de aanwezigheid in Ons Groepszorg (bv. dagbesteding) is bijgehouden in de
+      evaluatieperiode (tot en met vandaag). Van toepassing bij een niet-gearchiveerde afspraak
+      die in de periode liep of een registratie in de periode; anders NULL.
+    columns:
+      - name: client_id
+        description: "Unieke identifier van de client"
+        tests: [unique, not_null]
+      - name: groepszorg_geregistreerd
+        description: >
+          1 als er minstens 1 registratie is afgerond (Aanwezig, Afwezig of No-show; gefiatteerd
+          of niet), 0 als er alleen registraties op Aangemaakt staan of geen registraties zijn,
+          NULL als de client geen groepszorg had in de periode

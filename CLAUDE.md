@@ -81,7 +81,7 @@ Ingestion gebruikt **dlt** (`dlt[mssql]`). Credentials staan in `.dlt/secrets.to
 - **`int_check_*`**: `CAST(GETDATE() AS DATE)` en/of `DATEADD(day, -28, CAST(GETDATE() AS DATE))`
 - **Marts (base)**: all-time, met `is_actief` / `is_in_zorg` kolom berekend op `GETDATE()`
 - **Marts actueel (`mart_*_actueel`)**: view op base mart met `WHERE is_actief = 1` — snapshot vandaag
-- **Uitzondering**: `mart_feitelijk_geleverde_zorg_per_client` is inherent actueel (alleen cliënten in zorg)
+- **Uitzondering**: `mart_feitelijk_geleverde_zorg_resultaten` is inherent actueel (alleen cliënten in zorg)
 
 Regel: gebruik altijd `GETDATE()` direct — **geen** dbt-variabelen of macros voor datumfilters.
 
@@ -95,6 +95,8 @@ Regel: gebruik altijd `GETDATE()` direct — **geen** dbt-variabelen of macros v
 | `ons_administratie_url(client_id)` | `ons_urls.sql` | Deep-link naar ONS-administratie |
 | `ons_medicatie_url(client_id)` | `ons_urls.sql` | Deep-link naar ONS-medicatie |
 | `ons_medicatie_dag_url(client_id, datum)` | `ons_urls.sql` | Deep-link naar ONS-medicatie toedienlijst op een dag |
+| `ons_groepszorg_url(groepszorg_client_id)` | `ons_urls.sql` | Deep-link naar laatste registraties in Ons Groepszorg; let op: intern groepszorg-ID (`stg_onsdb__groupcare_clients`), niet het Ons-cliënt-ID |
+| `feitelijk_geleverde_zorg_datapunten()` | `feitelijk_geleverde_zorg.sql` | Lijst met datapunten (label, norm, definitie) voor de verantwoording feitelijk geleverde zorg; de `mart_feitelijk_geleverde_zorg_*`-marts worden hieruit opgebouwd. Nieuw datapunt = model `int_check_<datapunt>` (kolommen `client_id`, `<datapunt>`: 1/0/NULL) + één regel in deze macro. Score per cliënt wordt in Power BI (DAX) berekend, niet in de marts |
 
 ## Naamgevingsconventies
 
