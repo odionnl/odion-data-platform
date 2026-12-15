@@ -1,11 +1,11 @@
 -- Definities per datapunt voor de verantwoording feitelijk geleverde zorg.
 -- Kleine, statische dimensietabel: één rij per datapunt, met de streefwaarde
 -- en een leesbare definitie van wanneer het datapunt behaald is.
--- Koppelt in Power BI op `datapunt` aan mart_feitelijk_geleverde_zorg_per_client_datapunt,
+-- Koppelt in Power BI op `datapunt` aan mart_feitelijk_geleverde_zorg_resultaten,
 -- zodat de gerealiseerde score tegen de norm afgezet kan worden.
 --
--- De norm is een fractie tussen 0 en 1, net als client_score in
--- mart_feitelijk_geleverde_zorg_per_client. Power BI formatteert dit als percentage.
+-- De norm is een fractie tussen 0 en 1, op dezelfde schaal als het gemiddelde van waarde in
+-- mart_feitelijk_geleverde_zorg_resultaten. Power BI formatteert dit als percentage.
 --
 -- LET OP: de datapunten, normwaarden en definities zijn organisatiebeleid en staan in
 -- macros/feitelijk_geleverde_zorg.sql. Pas ze daar aan, niet hier.

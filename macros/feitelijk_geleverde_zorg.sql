@@ -1,11 +1,13 @@
 {#
     Datapunten voor de verantwoording feitelijk geleverde zorg.
 
-    Dit is de enige plek waar de lijst met datapunten staat. De drie marts in
+    Dit is de enige plek waar de lijst met datapunten staat. De twee marts in
     models/marts/feitelijk_geleverde_zorg/ worden hieruit opgebouwd:
-      - mart_feitelijk_geleverde_zorg_definities       (één rij per datapunt)
-      - mart_feitelijk_geleverde_zorg_per_client_datapunt (één rij per cliënt per datapunt)
-      - mart_feitelijk_geleverde_zorg_per_client       (één kolom per datapunt + client_score)
+      - mart_feitelijk_geleverde_zorg_definities (één rij per datapunt)
+      - mart_feitelijk_geleverde_zorg_resultaten (één rij per cliënt per datapunt)
+
+    Een score per cliënt staat bewust niet in de marts: die wordt in Power BI met DAX berekend,
+    zodat hij meebeweegt met de datapunten die in de slicer geselecteerd zijn.
 
     Per datapunt:
       datapunt   technische naam. Er moet een model int_check_<datapunt> bestaan met de kolommen
@@ -14,6 +16,9 @@
       label      leesbare naam voor Power BI
       norm       streefwaarde als fractie tussen 0 en 1 (organisatiebeleid)
       definitie  leesbare definitie van wanneer het datapunt behaald is (organisatiebeleid)
+      url        optioneel: ONS-pagina waar het datapunt te controleren is (kolom url_ons).
+                 'dossier:<pad>' = ONS-dossier (bv. 'dossier:care_plan'), 'medicatie' = ONS-medicatie.
+                 Weglaten als er geen passende pagina is.
 
     De volgorde in de lijst is de sorteervolgorde in Power BI (datapunt_volgorde).
 
@@ -21,8 +26,7 @@
       1. Maak models/intermediate/feitelijk_geleverde_zorg/int_check_<datapunt>.sql en documenteer het
          in _feitelijk_geleverde_zorg__models.yml in die map.
       2. Voeg hieronder een regel toe.
-      3. Documenteer de nieuwe kolom van mart_feitelijk_geleverde_zorg_per_client in
-         models/marts/feitelijk_geleverde_zorg/_feitelijk_geleverde_zorg__models.yml.
+      De marts en Power BI pakken het nieuwe datapunt daarna vanzelf op.
 #}
 
 {% macro feitelijk_geleverde_zorg_datapunten() %}
@@ -31,18 +35,21 @@
             'datapunt':  'actueel_zorgplan',
             'label':     'Actueel zorgplan',
             'norm':      0.75,
+            'url':       'dossier:care_plan',
             'definitie': "Op de peildatum is er een geldig zorgplan aanwezig voor de cliënt met de status 'actief'."
         },
         {
             'datapunt':  'recente_rapportages',
             'label':     'Recente rapportages',
             'norm':      0.90,
+            'url':       'dossier:reports',
             'definitie': "In de beoordelingsperiode is er minimaal 1 rapportage gedaan. Dit mag elke vorm van rapportage zijn (Rapportage, Medisch, Stemming, etc.)."
         },
         {
             'datapunt':  'medicatie_afgetekend',
             'label':     'Medicatie afgetekend',
             'norm':      0.90,
+            'url':       'medicatie',
             'definitie': "In de beoordelingsperiode is minimaal 1 keer de voorgeschreven medicatie in het toedienoverzicht van de cliënt toegediend, aangereikt of klaargezet."
         },
         {
@@ -63,3 +70,18 @@
 
 {# Tekst als T-SQL unicode-literal (N'...'), met enkele aanhalingstekens geëscaped. #}
 {% macro sql_tekst(tekst) %}N'{{ tekst | replace("'", "''") }}'{% endmacro %}
+
+
+{# Deep-link naar ONS voor een datapunt (sleutel 'url' uit de lijst hierboven), of NULL. #}
+{% macro feitelijk_geleverde_zorg_url(dp, client_id) -%}
+    {%- set url = dp.get('url') -%}
+    {%- if url is none -%}
+        cast(null as varchar(200))
+    {%- elif url == 'medicatie' -%}
+        {{ ons_medicatie_url(client_id) }}
+    {%- elif url.startswith('dossier:') -%}
+        {{ ons_dossier_url(url[8:], client_id) }}
+    {%- else -%}
+        {{ exceptions.raise_compiler_error("Onbekende url '" ~ url ~ "' bij datapunt " ~ dp.datapunt) }}
+    {%- endif -%}
+{%- endmacro %}
