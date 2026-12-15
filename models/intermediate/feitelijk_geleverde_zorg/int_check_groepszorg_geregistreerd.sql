@@ -9,8 +9,7 @@
 -- Gefiatteerd of niet maakt niet uit.
 -- Niet van toepassing (NULL) voor cliënten zonder groepszorg in de periode.
 --
--- Beoordelingsperiode: de evaluatieperiode tot en met gisteren. Vandaag telt niet mee,
--- omdat registraties van vandaag nog niet afgerond hoeven te zijn.
+-- Beoordelingsperiode: de evaluatieperiode tot en met vandaag, net als de andere checks.
 
 with clienten as (
 
@@ -44,7 +43,7 @@ registraties_in_periode as (
 
     from registraties
     where registratie_datum >= dateadd(day, -{{ var('evaluatieperiode_dagen') }}, cast(getdate() as date))
-      and registratie_datum <  cast(getdate() as date)
+      and registratie_datum <= cast(getdate() as date)
 
 ),
 
@@ -58,7 +57,7 @@ afspraken_in_periode as (
     inner join groepszorg_clienten
         on groepszorg_clienten.groepszorg_client_id = afspraken.groepszorg_client_id
     where afspraken.is_gearchiveerd = 0
-      and afspraken.startdatum < cast(getdate() as date)
+      and afspraken.startdatum <= cast(getdate() as date)
       and (
             -- Wekelijks herhalend: periode van de afspraak overlapt met de beoordelingsperiode
             (

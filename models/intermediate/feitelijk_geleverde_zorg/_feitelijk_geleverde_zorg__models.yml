@@ -77,7 +77,7 @@ models:
   - name: int_check_groepszorg_geregistreerd
     description: >
       Check of de aanwezigheid in Ons Groepszorg (bv. dagbesteding) is bijgehouden in de
-      evaluatieperiode tot en met gisteren. Van toepassing bij een niet-gearchiveerde afspraak
+      evaluatieperiode (tot en met vandaag). Van toepassing bij een niet-gearchiveerde afspraak
       die in de periode liep of een registratie in de periode; anders NULL.
     columns:
       - name: client_id
