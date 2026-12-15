@@ -22,6 +22,19 @@ with clienten as (
 
 ),
 
+-- Intern cliënt-ID van Ons Groepszorg, voor de deep-link naar Groepszorg.
+-- Gegroepeerd op client_id zodat de grain (cliënt × datapunt) nooit kan verdubbelen.
+groepszorg_clienten as (
+
+    select
+        client_id,
+        max(groepszorg_client_id) as groepszorg_client_id
+    from {{ ref('stg_onsdb__groupcare_clients') }}
+    where client_id is not null
+    group by client_id
+
+),
+
 datapunten as (
 
     {% for dp in feitelijk_geleverde_zorg_datapunten() %}
@@ -34,9 +47,11 @@ datapunten as (
         -- Link alleen als het datapunt van toepassing is
         case
             when check_{{ loop.index }}.{{ dp.datapunt }} is not null
-            then {{ feitelijk_geleverde_zorg_url(dp, 'clienten.client_id') }}
+            then {{ feitelijk_geleverde_zorg_url(dp, 'clienten.client_id', 'groepszorg_clienten.groepszorg_client_id') }}
         end                                     as url_ons
     from clienten
+    left join groepszorg_clienten
+        on groepszorg_clienten.client_id = clienten.client_id
     left join {{ ref('int_check_' ~ dp.datapunt) }} as check_{{ loop.index }}
         on check_{{ loop.index }}.client_id = clienten.client_id
     {% if not loop.last %}union all{% endif %}

@@ -17,7 +17,8 @@
       norm       streefwaarde als fractie tussen 0 en 1 (organisatiebeleid)
       definitie  leesbare definitie van wanneer het datapunt behaald is (organisatiebeleid)
       url        optioneel: ONS-pagina waar het datapunt te controleren is (kolom url_ons).
-                 'dossier:<pad>' = ONS-dossier (bv. 'dossier:care_plan'), 'medicatie' = ONS-medicatie.
+                 'dossier:<pad>' = ONS-dossier (bv. 'dossier:care_plan'), 'medicatie' = ONS-medicatie,
+                 'groepszorg' = laatste registraties in Ons Groepszorg.
                  Weglaten als er geen passende pagina is.
 
     De volgorde in de lijst is de sorteervolgorde in Power BI (datapunt_volgorde).
@@ -62,6 +63,7 @@
             'datapunt':  'groepszorg_geregistreerd',
             'label':     'Groepszorg geregistreerd',
             'norm':      0.90,
+            'url':       'groepszorg',
             'definitie': "In de beoordelingsperiode is minimaal 1 groepszorgregistratie (bv. dagbesteding) afgerond met de status Aanwezig, Afwezig of No-show. Alleen voor cliënten met groepszorg in de beoordelingsperiode."
         },
     ]) }}
@@ -72,13 +74,19 @@
 {% macro sql_tekst(tekst) %}N'{{ tekst | replace("'", "''") }}'{% endmacro %}
 
 
-{# Deep-link naar ONS voor een datapunt (sleutel 'url' uit de lijst hierboven), of NULL. #}
-{% macro feitelijk_geleverde_zorg_url(dp, client_id) -%}
+{#
+    Deep-link naar ONS voor een datapunt (sleutel 'url' uit de lijst hierboven), of NULL.
+    client_id            kolom met het cliënt-ID uit Ons Administratie
+    groepszorg_client_id kolom met het interne cliënt-ID uit Ons Groepszorg (voor 'groepszorg')
+#}
+{% macro feitelijk_geleverde_zorg_url(dp, client_id, groepszorg_client_id) -%}
     {%- set url = dp.get('url') -%}
     {%- if url is none -%}
         cast(null as varchar(200))
     {%- elif url == 'medicatie' -%}
         {{ ons_medicatie_url(client_id) }}
+    {%- elif url == 'groepszorg' -%}
+        {{ ons_groepszorg_url(groepszorg_client_id) }}
     {%- elif url.startswith('dossier:') -%}
         {{ ons_dossier_url(url[8:], client_id) }}
     {%- else -%}

@@ -40,7 +40,7 @@ models:
       - name: url_ons
         description: >
           Deep-link naar de ONS-pagina waar het datapunt te controleren is (bv. zorgplan,
-          rapportages, ONS-medicatie). NULL als het datapunt niet van toepassing is of als er
+          rapportages, ONS-medicatie, laatste registraties in Ons Groepszorg). NULL als het datapunt niet van toepassing is of als er
           geen passende pagina is. De pagina per datapunt staat in macros/feitelijk_geleverde_zorg.sql.
       - name: peildatum
         description: "Gebruikte peildatum voor de berekening"

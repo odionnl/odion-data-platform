@@ -34,3 +34,12 @@ case
 ('https://odion.ons-medicatie.nl/clients/', {{ client_id }}, '/days/', convert(char(10), {{ datum }}, 23))
 end
 {%- endmacro %}
+
+{% macro ons_groepszorg_url
+(groepszorg_client_id) -%}
+case
+    when {{ groepszorg_client_id }} is not null
+    then concat
+('https://odion.groepszorg.nl/clients/', {{ groepszorg_client_id }}, '/latest-registrations')
+end
+{%- endmacro %}
