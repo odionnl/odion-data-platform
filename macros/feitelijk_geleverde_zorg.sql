@@ -51,6 +51,12 @@
             'norm':      0.90,
             'definitie': "In de beoordelingsperiode is het zorgdossier minimaal 1 keer geopend of aangepast door een zorgmedewerker. Deze zorgmedewerker heeft minimaal 1 keer op het rooster gestaan van de locatie van de cliënt in de beoordelingsperiode."
         },
+        {
+            'datapunt':  'groepszorg_geregistreerd',
+            'label':     'Groepszorg geregistreerd',
+            'norm':      0.90,
+            'definitie': "In de beoordelingsperiode is minimaal 1 groepszorgregistratie (bv. dagbesteding) afgerond met de status Aanwezig, Afwezig of No-show. Alleen voor cliënten met groepszorg in de beoordelingsperiode."
+        },
     ]) }}
 {% endmacro %}
 

@@ -22,6 +22,8 @@ models:
         description: "1 als medicatie correct afgetekend, 0 als niet, NULL als geen medicatie"
       - name: zorgdossier_bekeken
         description: "1 als zorgdossier bekeken door relevant zorgpersoneel op dezelfde locatie, anders 0"
+      - name: groepszorg_geregistreerd
+        description: "1 als minstens 1 groepszorgregistratie is afgerond (Aanwezig, Afwezig of No-show), 0 als niet, NULL als geen groepszorg in de periode"
       - name: client_score
         description: >
           Score als fractie tussen 0 en 1 (bv. 0.67): het gemiddelde over alle datapunten die
