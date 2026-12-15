@@ -1,66 +1,48 @@
--- Long-format variant van mart_feitelijk_geleverde_zorg_per_client: één rij per client per
--- datapunt, in plaats van één kolom per datapunt. Bedoeld voor Power BI, zodat
--- datapunten als dimensie op een as/slicer gebruikt kunnen worden en er niet per
--- datapunt een aparte measure nodig is.
+-- Verantwoording feitelijk geleverde zorg in long format: één rij per cliënt in zorg per
+-- datapunt. Bedoeld voor Power BI, zodat datapunten als dimensie op een as/slicer gebruikt
+-- kunnen worden en er niet per datapunt een aparte measure nodig is.
+-- Dit is de basis: mart_feitelijk_geleverde_zorg_per_client is hiervan de brede variant.
 --
--- Grain: één rij per client per datapunt (4 rijen per client in zorg).
--- waarde = NULL betekent "niet van toepassing" (alleen mogelijk bij
--- medicatie_afgetekend, als de client geen medicatie heeft). Power BI negeert
--- NULL bij AVERAGE, dus een gemiddelde over waarde geeft direct het slagingspercentage.
+-- Grain: één rij per cliënt per datapunt.
+-- waarde = NULL betekent "niet van toepassing" (bv. medicatie_afgetekend als de cliënt geen
+-- medicatie heeft). Power BI negeert NULL bij AVERAGE, dus een gemiddelde over waarde geeft
+-- direct het slagingspercentage.
+--
+-- De datapunten worden opgebouwd uit macros/feitelijk_geleverde_zorg.sql: per datapunt het
+-- model int_check_<datapunt>. Voeg nieuwe datapunten daar toe, niet hier.
 --
 -- Locatie-informatie zit bewust niet in deze mart: die komt in Power BI via de
 -- relatie op client_id (mart_clienten_actueel / mart_locatiekoppelingen_actueel).
 
-with feitelijk_geleverde_zorg as (
+with clienten as (
 
-    select * from {{ ref('mart_feitelijk_geleverde_zorg_per_client') }}
+    select * from {{ ref('int_clienten_in_zorg_actueel') }}
 
 ),
 
 datapunten as (
 
+    {% for dp in feitelijk_geleverde_zorg_datapunten() %}
     select
-        client_id,
-        'actueel_zorgplan'      as datapunt,
-        'Actueel zorgplan'      as datapunt_label,
-        1                       as datapunt_volgorde,
-        actueel_zorgplan        as waarde,
-        peildatum
-    from feitelijk_geleverde_zorg
-
-    union all
-
-    select
-        client_id,
-        'recente_rapportages'   as datapunt,
-        'Recente rapportages'   as datapunt_label,
-        2                       as datapunt_volgorde,
-        recente_rapportages     as waarde,
-        peildatum
-    from feitelijk_geleverde_zorg
-
-    union all
-
-    select
-        client_id,
-        'medicatie_afgetekend'  as datapunt,
-        'Medicatie afgetekend'  as datapunt_label,
-        3                       as datapunt_volgorde,
-        medicatie_afgetekend    as waarde,
-        peildatum
-    from feitelijk_geleverde_zorg
-
-    union all
-
-    select
-        client_id,
-        'zorgdossier_bekeken'   as datapunt,
-        'Zorgdossier bekeken'   as datapunt_label,
-        4                       as datapunt_volgorde,
-        zorgdossier_bekeken     as waarde,
-        peildatum
-    from feitelijk_geleverde_zorg
+        clienten.client_id,
+        '{{ dp.datapunt }}'                     as datapunt,
+        {{ sql_tekst(dp.label) }}               as datapunt_label,
+        {{ loop.index }}                        as datapunt_volgorde,
+        check_{{ loop.index }}.{{ dp.datapunt }} as waarde
+    from clienten
+    left join {{ ref('int_check_' ~ dp.datapunt) }} as check_{{ loop.index }}
+        on check_{{ loop.index }}.client_id = clienten.client_id
+    {% if not loop.last %}union all{% endif %}
+    {% endfor %}
 
 )
 
-select * from datapunten
+select
+    client_id,
+    cast(datapunt as varchar(50))           as datapunt,
+    cast(datapunt_label as varchar(100))    as datapunt_label,
+    cast(datapunt_volgorde as int)          as datapunt_volgorde,
+    cast(waarde as int)                     as waarde,
+    cast(getdate() as date)                 as peildatum
+
+from datapunten

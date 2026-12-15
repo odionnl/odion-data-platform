@@ -29,6 +29,10 @@ models:
         description: "Naam van de locatie waar de medewerker dienst had"
         tests: [not_null]
 
+  # Checks voor de verantwoording feitelijk geleverde zorg (int_check_<datapunt>).
+  # Vaste vorm: één rij per client uit int_clienten_in_zorg_actueel, met de kolommen
+  # client_id en <datapunt> (1 = behaald, 0 = niet behaald, NULL = niet van toepassing).
+  # Elke check staat ook in macros/feitelijk_geleverde_zorg.sql; de marts worden daaruit opgebouwd.
   - name: int_check_actueel_zorgplan
     description: "Check of client een actief zorgplan heeft op vandaag (GETDATE())."
     columns:

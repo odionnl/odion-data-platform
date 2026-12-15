@@ -1,0 +1,59 @@
+{#
+    Datapunten voor de verantwoording feitelijk geleverde zorg.
+
+    Dit is de enige plek waar de lijst met datapunten staat. De drie marts in
+    models/marts/feitelijk_geleverde_zorg/ worden hieruit opgebouwd:
+      - mart_feitelijk_geleverde_zorg_definities       (één rij per datapunt)
+      - mart_feitelijk_geleverde_zorg_per_client_datapunt (één rij per cliënt per datapunt)
+      - mart_feitelijk_geleverde_zorg_per_client       (één kolom per datapunt + client_score)
+
+    Per datapunt:
+      datapunt   technische naam. Er moet een model int_check_<datapunt> bestaan met de kolommen
+                 client_id en <datapunt> (1 = behaald, 0 = niet behaald, NULL = niet van toepassing).
+                 Het model bevat één rij per cliënt uit int_clienten_in_zorg_actueel.
+      label      leesbare naam voor Power BI
+      norm       streefwaarde als fractie tussen 0 en 1 (organisatiebeleid)
+      definitie  leesbare definitie van wanneer het datapunt behaald is (organisatiebeleid)
+
+    De volgorde in de lijst is de sorteervolgorde in Power BI (datapunt_volgorde).
+
+    Nieuw datapunt toevoegen:
+      1. Maak models/intermediate/feitelijk_geleverde_zorg/int_check_<datapunt>.sql en documenteer het
+         in _feitelijk_geleverde_zorg__models.yml in die map.
+      2. Voeg hieronder een regel toe.
+      3. Documenteer de nieuwe kolom van mart_feitelijk_geleverde_zorg_per_client in
+         models/marts/feitelijk_geleverde_zorg/_feitelijk_geleverde_zorg__models.yml.
+#}
+
+{% macro feitelijk_geleverde_zorg_datapunten() %}
+    {{ return([
+        {
+            'datapunt':  'actueel_zorgplan',
+            'label':     'Actueel zorgplan',
+            'norm':      0.75,
+            'definitie': "Op de peildatum is er een geldig zorgplan aanwezig voor de cliënt met de status 'actief'."
+        },
+        {
+            'datapunt':  'recente_rapportages',
+            'label':     'Recente rapportages',
+            'norm':      0.90,
+            'definitie': "In de beoordelingsperiode is er minimaal 1 rapportage gedaan. Dit mag elke vorm van rapportage zijn (Rapportage, Medisch, Stemming, etc.)."
+        },
+        {
+            'datapunt':  'medicatie_afgetekend',
+            'label':     'Medicatie afgetekend',
+            'norm':      0.90,
+            'definitie': "In de beoordelingsperiode is minimaal 1 keer de voorgeschreven medicatie in het toedienoverzicht van de cliënt toegediend, aangereikt of klaargezet."
+        },
+        {
+            'datapunt':  'zorgdossier_bekeken',
+            'label':     'Zorgdossier bekeken',
+            'norm':      0.90,
+            'definitie': "In de beoordelingsperiode is het zorgdossier minimaal 1 keer geopend of aangepast door een zorgmedewerker. Deze zorgmedewerker heeft minimaal 1 keer op het rooster gestaan van de locatie van de cliënt in de beoordelingsperiode."
+        },
+    ]) }}
+{% endmacro %}
+
+
+{# Tekst als T-SQL unicode-literal (N'...'), met enkele aanhalingstekens geëscaped. #}
+{% macro sql_tekst(tekst) %}N'{{ tekst | replace("'", "''") }}'{% endmacro %}

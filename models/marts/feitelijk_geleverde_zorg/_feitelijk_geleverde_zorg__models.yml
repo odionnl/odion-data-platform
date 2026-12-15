@@ -4,8 +4,10 @@ models:
   - name: mart_feitelijk_geleverde_zorg_per_client
     description: >
       Verantwoording feitelijk geleverde zorg per client in zorg (snapshot vandaag).
-      Bevat checks op actueel zorgplan, recente rapportages, medicatie-aftekening en
-      inzage in het zorgdossier, plus een totaalscore. Eén rij per client in zorg.
+      Brede variant van mart_feitelijk_geleverde_zorg_per_client_datapunt: één kolom per
+      datapunt (1 = behaald, 0 = niet behaald, NULL = niet van toepassing), plus een
+      totaalscore en deep-links naar ONS. Eén rij per client in zorg.
+      De datapunten komen uit macros/feitelijk_geleverde_zorg.sql.
     columns:
       - name: client_id
         description: "Unieke identifier van de client"
@@ -21,7 +23,10 @@ models:
       - name: zorgdossier_bekeken
         description: "1 als zorgdossier bekeken door relevant zorgpersoneel op dezelfde locatie, anders 0"
       - name: client_score
-        description: "Score als fractie tussen 0 en 1 (bv. 0.67) over alle van toepassing zijnde checks"
+        description: >
+          Score als fractie tussen 0 en 1 (bv. 0.67): het gemiddelde over alle datapunten die
+          voor de client van toepassing zijn (NULL telt niet mee). NULL als geen enkel datapunt
+          van toepassing is.
       - name: url_ons_zorgplan
         description: "Deep-link naar het zorgplan van de client in ONS-dossier"
       - name: url_ons_rapportages
@@ -35,10 +40,11 @@ models:
 
   - name: mart_feitelijk_geleverde_zorg_per_client_datapunt
     description: >
-      Long-format variant van mart_feitelijk_geleverde_zorg_per_client: één rij per client per
+      Verantwoording feitelijk geleverde zorg in long format: één rij per client in zorg per
       datapunt. Bedoeld voor Power BI, zodat datapunten als dimensie gebruikt kunnen
       worden (as, slicer, matrix) in plaats van één measure per datapunt.
-      Grain: client_id + datapunt (4 rijen per client in zorg).
+      Basis voor mart_feitelijk_geleverde_zorg_per_client (de brede variant).
+      Grain: client_id + datapunt (één rij per datapunt uit macros/feitelijk_geleverde_zorg.sql).
       Locatie komt via de relatie op client_id, niet uit deze mart.
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -54,13 +60,6 @@ models:
         description: "Technische naam van het datapunt, gelijk aan de kolomnaam in mart_feitelijk_geleverde_zorg_per_client"
         tests:
           - not_null
-          - accepted_values:
-              arguments:
-                values:
-                  - actueel_zorgplan
-                  - recente_rapportages
-                  - medicatie_afgetekend
-                  - zorgdossier_bekeken
           - relationships:
               arguments:
                 to: ref('mart_feitelijk_geleverde_zorg_definities')
@@ -72,7 +71,7 @@ models:
       - name: waarde
         description: >
           1 als het datapunt behaald is, 0 als niet, NULL als niet van toepassing
-          (alleen mogelijk bij medicatie_afgetekend). NULL telt niet mee in een
+          (bv. medicatie_afgetekend bij een client zonder medicatie). NULL telt niet mee in een
           AVERAGE, waardoor het gemiddelde direct het slagingspercentage geeft.
       - name: peildatum
         description: "Gebruikte peildatum voor de berekening"
@@ -80,10 +79,11 @@ models:
   - name: mart_feitelijk_geleverde_zorg_definities
     description: >
       Definities en normen (streefwaarden) per datapunt voor de verantwoording feitelijk
-      geleverde zorg. Kleine statische dimensietabel, tevens de plek waar de leesbare naam,
-      sorteervolgorde en definitie van elk datapunt vastliggen. Koppelt op `datapunt` aan
+      geleverde zorg. Kleine statische dimensietabel met de leesbare naam, sorteervolgorde,
+      norm en definitie van elk datapunt. Koppelt op `datapunt` aan
       mart_feitelijk_geleverde_zorg_per_client_datapunt. Grain: één rij per datapunt.
-      De normwaarden en definities zijn organisatiebeleid en worden in het model zelf onderhouden.
+      De datapunten, normwaarden en definities zijn organisatiebeleid en worden onderhouden
+      in macros/feitelijk_geleverde_zorg.sql.
     columns:
       - name: datapunt
         description: "Technische naam van het datapunt, gelijk aan de kolomnaam in mart_feitelijk_geleverde_zorg_per_client"

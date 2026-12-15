@@ -7,23 +7,20 @@
 -- De norm is een fractie tussen 0 en 1, net als client_score in
 -- mart_feitelijk_geleverde_zorg_per_client. Power BI formatteert dit als percentage.
 --
--- LET OP: de normwaarden en definities hieronder zijn organisatiebeleid, geen afgeleide data.
--- Pas ze hier aan als het beleid wijzigt — dit is de enige plek waar ze staan.
+-- LET OP: de datapunten, normwaarden en definities zijn organisatiebeleid en staan in
+-- macros/feitelijk_geleverde_zorg.sql. Pas ze daar aan, niet hier.
 
 with definities as (
 
-    select * from (values
-        --  datapunt,               datapunt_label,         volgorde, norm,
-        --      definitie
-            ('actueel_zorgplan',     'Actueel zorgplan',     1,        0.75,
-                N'Op de peildatum is er een geldig zorgplan aanwezig voor de cliënt met de status ''actief''.'),
-            ('recente_rapportages',  'Recente rapportages',  2,        0.90,
-                N'In de beoordelingsperiode is er minimaal 1 rapportage gedaan. Dit mag elke vorm van rapportage zijn (Rapportage, Medisch, Stemming, etc.).'),
-            ('medicatie_afgetekend', 'Medicatie afgetekend', 3,        0.90,
-                N'In de beoordelingsperiode is minimaal 1 keer de voorgeschreven medicatie in het toedienoverzicht van de cliënt toegediend, aangereikt of klaargezet.'),
-            ('zorgdossier_bekeken',  'Zorgdossier bekeken',  4,        0.90,
-                N'In de beoordelingsperiode is het zorgdossier minimaal 1 keer geopend of aangepast door een zorgmedewerker. Deze zorgmedewerker heeft minimaal 1 keer op het rooster gestaan van de locatie van de cliënt in de beoordelingsperiode.')
-    ) as v (datapunt, datapunt_label, datapunt_volgorde, norm, definitie)
+    {% for dp in feitelijk_geleverde_zorg_datapunten() %}
+    select
+        '{{ dp.datapunt }}'                 as datapunt,
+        {{ sql_tekst(dp.label) }}           as datapunt_label,
+        {{ loop.index }}                    as datapunt_volgorde,
+        {{ dp.norm }}                       as norm,
+        {{ sql_tekst(dp.definitie) }}       as definitie
+    {% if not loop.last %}union all{% endif %}
+    {% endfor %}
 
 )
 

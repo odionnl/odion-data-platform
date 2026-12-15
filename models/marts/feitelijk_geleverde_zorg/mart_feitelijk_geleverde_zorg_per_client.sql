@@ -1,30 +1,39 @@
+-- Verantwoording feitelijk geleverde zorg per cliënt in zorg (snapshot vandaag).
+-- Brede variant van mart_feitelijk_geleverde_zorg_per_client_datapunt: één rij per cliënt,
+-- één kolom per datapunt, plus een totaalscore en deep-links naar ONS.
+--
+-- De datapuntkolommen worden opgebouwd uit macros/feitelijk_geleverde_zorg.sql.
+-- Voeg nieuwe datapunten daar toe, niet hier.
+
 with clienten as (
 
     select * from {{ ref('int_clienten_in_zorg_actueel') }}
 
 ),
 
-actueel_zorgplan as (
+datapunten as (
 
-    select * from {{ ref('int_check_actueel_zorgplan') }}
-
-),
-
-recente_rapportages as (
-
-    select * from {{ ref('int_check_recente_rapportages') }}
+    select * from {{ ref('mart_feitelijk_geleverde_zorg_per_client_datapunt') }}
 
 ),
 
-medicatie_afgetekend as (
+per_client as (
 
-    select * from {{ ref('int_check_medicatie_afgetekend') }}
+    select
+        client_id,
 
-),
+        -- Eén kolom per datapunt: 1 = behaald, 0 = niet behaald, NULL = niet van toepassing
+        {% for dp in feitelijk_geleverde_zorg_datapunten() %}
+        max(case when datapunt = '{{ dp.datapunt }}' then waarde end) as {{ dp.datapunt }},
+        {% endfor %}
 
-zorgdossier_bekeken as (
+        -- Score: gemiddelde over de datapunten die voor deze cliënt van toepassing zijn.
+        -- AVG slaat NULL (niet van toepassing) over, dus de deler past zich vanzelf aan.
+        -- Fractie tussen 0 en 1 (bv. 0.67) — Power BI formatteert dit als percentage.
+        cast(round(avg(cast(waarde as decimal(9,6))), 2) as decimal(5,2)) as client_score
 
-    select * from {{ ref('int_check_zorgdossier_bekeken') }}
+    from datapunten
+    group by client_id
 
 ),
 
@@ -34,40 +43,18 @@ definitief as (
         clienten.client_id,
         clienten.client_naam,
 
-        -- Individuele checks
-        coalesce(actueel_zorgplan.actueel_zorgplan, 0)          as actueel_zorgplan,
-        coalesce(recente_rapportages.recente_rapportages, 0)    as recente_rapportages,
-        medicatie_afgetekend.medicatie_afgetekend,
-        coalesce(zorgdossier_bekeken.zorgdossier_bekeken, 0)    as zorgdossier_bekeken,
+        {% for dp in feitelijk_geleverde_zorg_datapunten() %}
+        per_client.{{ dp.datapunt }},
+        {% endfor %}
 
-        -- Score: som van behaalde punten gedeeld door het aantal van toepassing zijnde checks.
-        -- Fractie tussen 0 en 1 (bv. 0.67) — Power BI formatteert dit als percentage.
-        -- Vaste checks (altijd van toepassing): actueel_zorgplan, recente_rapportages, zorgdossier_bekeken.
-        -- Optionele check: medicatie_afgetekend (NULL = niet van toepassing voor deze client).
-        -- Door de deler dynamisch te berekenen, blijft de score correct als er checks worden toegevoegd.
-        cast(round(
-            (
-                coalesce(actueel_zorgplan.actueel_zorgplan, 0.0)
-                + coalesce(recente_rapportages.recente_rapportages, 0.0)
-                + coalesce(medicatie_afgetekend.medicatie_afgetekend, 0.0)
-                + coalesce(zorgdossier_bekeken.zorgdossier_bekeken, 0.0)
-            ) / nullif(
-                -- Vaste checks
-                case when actueel_zorgplan.client_id      is not null then 1 else 0 end
-                + case when recente_rapportages.client_id is not null then 1 else 0 end
-                + case when zorgdossier_bekeken.client_id is not null then 1 else 0 end
-                -- Optionele check: alleen meetellen als er medicatiedata beschikbaar is
-                + case when medicatie_afgetekend.medicatie_afgetekend is not null then 1 else 0 end,
-                0  -- voorkomt deling door nul als alle joins leeg zijn
-            ),
-        2) as decimal(5,2))                                     as client_score,
+        per_client.client_score,
 
         -- Deep-links naar ONS per check. Medicatie-url alleen als de check van toepassing is,
-        -- zodat Power BI geen link toont bij clienten zonder medicatie.
+        -- zodat Power BI geen link toont bij cliënten zonder medicatie.
         {{ ons_dossier_url('care_plan', 'clienten.client_id') }} as url_ons_zorgplan,
         {{ ons_dossier_url('reports', 'clienten.client_id') }}   as url_ons_rapportages,
         case
-            when medicatie_afgetekend.medicatie_afgetekend is not null
+            when per_client.medicatie_afgetekend is not null
             then {{ ons_medicatie_url('clienten.client_id') }}
         end                                                     as url_ons_medicatie,
 
@@ -76,14 +63,8 @@ definitief as (
         dateadd(day, -{{ var('evaluatieperiode_dagen') }}, cast(getdate() as date)) as startdatum
 
     from clienten
-    left join actueel_zorgplan
-        on actueel_zorgplan.client_id = clienten.client_id
-    left join recente_rapportages
-        on recente_rapportages.client_id = clienten.client_id
-    left join medicatie_afgetekend
-        on medicatie_afgetekend.client_id = clienten.client_id
-    left join zorgdossier_bekeken
-        on zorgdossier_bekeken.client_id = clienten.client_id
+    left join per_client
+        on per_client.client_id = clienten.client_id
 
 )
 

@@ -95,6 +95,7 @@ Regel: gebruik altijd `GETDATE()` direct — **geen** dbt-variabelen of macros v
 | `ons_administratie_url(client_id)` | `ons_urls.sql` | Deep-link naar ONS-administratie |
 | `ons_medicatie_url(client_id)` | `ons_urls.sql` | Deep-link naar ONS-medicatie |
 | `ons_medicatie_dag_url(client_id, datum)` | `ons_urls.sql` | Deep-link naar ONS-medicatie toedienlijst op een dag |
+| `feitelijk_geleverde_zorg_datapunten()` | `feitelijk_geleverde_zorg.sql` | Lijst met datapunten (label, norm, definitie) voor de verantwoording feitelijk geleverde zorg; de drie `mart_feitelijk_geleverde_zorg_*`-marts worden hieruit opgebouwd. Nieuw datapunt = model `int_check_<datapunt>` (kolommen `client_id`, `<datapunt>`: 1/0/NULL) + één regel in deze macro |
 
 ## Naamgevingsconventies
 
